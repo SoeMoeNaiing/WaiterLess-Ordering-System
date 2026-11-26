@@ -55,6 +55,7 @@
         let tables = await res.json();
 
         if (selectedIds) tables = tables.filter((t) => selectedIds.has(t.id));
+          tables = tables.filter((t) => Boolean(t.is_active));
 
         if (tables.length === 0) {
           grid.innerHTML = '<p>No tables to print.</p>';
@@ -66,7 +67,6 @@
 
         grid.innerHTML = '';
         for (const t of tables) {
-          if (!t.is_active) continue;
           const url = `${window.location.origin}/t/${t.qr_token}`;
           const card = document.createElement('div');
           card.className = 'card';

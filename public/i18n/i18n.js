@@ -29,9 +29,17 @@ async function loadLang(code) {
   localStorage.setItem(STORAGE_KEY, code);
 }
 
+const reportedMissing = new Set();
+
 export function t(key) {
   if (key in currentDict) return currentDict[key];
   if (key in fallbackDict) return fallbackDict[key];
+
+  // Log each missing key once per session so it's visible in DevTools
+  if (!reportedMissing.has(key)) {
+    reportedMissing.add(key);
+    console.warn(`[i18n] missing key: ${key} (lang=${currentLang})`);
+  }
   return key;
 }
 

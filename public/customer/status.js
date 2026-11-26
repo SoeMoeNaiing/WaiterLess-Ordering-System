@@ -86,11 +86,24 @@ function renderOrderCard(order, token) {
   const items = order.items || [];
   const list = el('ul', { className: 'items' });
   for (const it of items) {
-    list.appendChild(el('li', {}, [
+    const children = [
       el('span', { className: 'qty', text: `${it.qty}\u00d7` }),
       el('span', { className: 'name', text: it.name_snapshot }),
       el('span', { className: 'price', text: formatPrice(it.price_snapshot * it.qty) }),
-    ]));
+    ];
+    if (Array.isArray(it.options) && it.options.length > 0) {
+      children.push(el('div', {
+        className: 'item-options',
+        text: it.options.map((o) => o.choice_name_snapshot).join(' · '),
+      }));
+    }
+    if (it.notes) {
+      children.push(el('div', {
+        className: 'item-note',
+        text: `“${it.notes}”`,
+      }));
+    }
+    list.appendChild(el('li', {}, children));
   }
 
   const total = el('div', { className: 'total-row' }, [

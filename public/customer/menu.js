@@ -128,6 +128,19 @@ function cartTotal() {
   return total;
 }
 
+function pruneStaleSelections(item, selections) {
+  if (!item || !Array.isArray(item.option_groups) || !Array.isArray(selections)) return [];
+  const validByGroup = new Map();
+  for (const g of item.option_groups) {
+    const choiceIds = new Set((g.choices || []).map((c) => c.id));
+    validByGroup.set(g.id, choiceIds);
+  }
+  return selections.filter((sel) => {
+    if (!sel || !validByGroup.has(sel.group_id)) return false;
+    return validByGroup.get(sel.group_id).has(sel.choice_id);
+  });
+}
+
 function selectionsToNames(item, selections) {
   // Convert [{group_id, choice_id}] to [{group, choice}] using item.option_groups
   const groups = item.option_groups || [];
@@ -182,7 +195,12 @@ function renderCartPanel() {
     const inc = el('button', { text: '+', onclick: () => setQty(entry.signature, entry.qty + 1) });
     const qty = el('span', { text: String(entry.qty), style: 'min-width: 1.5rem; text-align:center;' });
 
-    const options = selectionsToNames(item, entry.selections);
+    const cleanSelections = pruneStaleSelections(item, entry.selections);
+  if (cleanSelections.length !== (entry.selections || []).length) {
+    entry.selections = cleanSelections;
+    entry.signature = makeSignature(entry.itemId, entry.selections, entry.notes);
+  }
+  const options = selectionsToNames(item, entry.selections);
     const optionsRow = options.length > 0
       ? el('div', { className: 'cart-line-options' },
           options.map((o) => el('span', { className: 'cart-line-option', text: o.choice }))

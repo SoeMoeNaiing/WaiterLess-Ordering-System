@@ -1,21 +1,16 @@
 [Unit]
-Description=Restaurant QR Ordering Server
+Description=Restaurant QR Table Ordering Server
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=soemoenaing
-Group=soemoenaing
-WorkingDirectory=/home/soemoenaing/WaiterLess-Ordering-System/restaurant-server
-ExecStart=/usr/bin/node server/index.js
-Restart=on-failure
-RestartSec=5
-StandardOutput=journal
-StandardError=journal
+WorkingDirectory=/opt/restaurant-server
 Environment=NODE_ENV=production
-
-# Hardening (optional, safe for this app)
+EnvironmentFile=-/etc/restaurant-server/restaurant-server.env
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 

@@ -104,7 +104,7 @@ function renderReceipt({ order, items, tableNumber, settings }) {
     }
     if (it.notes) {
       extras.push(el('div', {
-        className: 'item-notes',
+        className: 'item-note',
         text: `“${it.notes}”`,
       }));
     }
