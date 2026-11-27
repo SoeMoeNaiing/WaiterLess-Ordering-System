@@ -124,6 +124,46 @@ function validateItems(db, items) {
   return { ok: true, resolved };
 }
 
+function isDemoPaymentEnabled(db) {
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'demo_payment_enabled'").get();
+  if (!row) return false;
+  return row.value === '1' || row.value === 'true';
+}
+
+function loadOrderWithItems(db, orderId) {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+  if (!order) return null;
+  const orderItems = db
+    .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id')
+    .all(orderId);
+  const orderItemIds = orderItems.map((it) => it.id);
+  const optionsByOrderItem = new Map();
+  if (orderItemIds.length > 0) {
+    const placeholders = orderItemIds.map(() => '?').join(', ');
+    const rows = db.prepare(
+      `SELECT order_item_id, group_name_snapshot, choice_name_snapshot
+         FROM order_item_options
+        WHERE order_item_id IN (${placeholders})
+        ORDER BY id`
+    ).all(...orderItemIds);
+
+    for (const row of rows) {
+      if (!optionsByOrderItem.has(row.order_item_id)) {
+        optionsByOrderItem.set(row.order_item_id, []);
+      }
+      optionsByOrderItem.get(row.order_item_id).push({
+        group_name_snapshot: row.group_name_snapshot,
+        choice_name_snapshot: row.choice_name_snapshot,
+      });
+    }
+  }
+  const items = orderItems.map((it) => ({
+    ...it,
+    options: optionsByOrderItem.get(it.id) || [],
+  }));
+  return { order, items };
+}
+
 export function customerRouter({ db, orderRateLimit }) {
   const router = Router();
 
@@ -303,9 +343,14 @@ export function customerRouter({ db, orderRateLimit }) {
     let orderId;
     try {
       const insert = db.transaction(() => {
+        const requiresPayment = isDemoPaymentEnabled(db);
+        const initialPaymentStatus = requiresPayment ? 'pending_payment' : 'paid';
+        const paidAtValue = requiresPayment ? null : new Date().toISOString();
         const orderResult = db.prepare(
-          'INSERT INTO orders (table_id, total, notes) VALUES (?, ?, ?)'
-        ).run(table.id, total, cleanNotes);
+          `INSERT INTO orders
+             (table_id, total, notes, payment_status, paid_at)
+           VALUES (?, ?, ?, ?, ?)`
+        ).run(table.id, total, cleanNotes, initialPaymentStatus, paidAtValue);
 
         const oid = orderResult.lastInsertRowid;
 
@@ -366,18 +411,76 @@ export function customerRouter({ db, orderRateLimit }) {
     options: optionsByOrderItem.get(it.id) || [],
   }));
 
+      const requiresPayment = isDemoPaymentEnabled(db);
+  if (orderRateLimit) orderRateLimit.record(table.id);
+
+  const io = getIO();
+  if (!requiresPayment) {
     db.prepare('UPDATE tables SET last_activity_at = CURRENT_TIMESTAMP WHERE id = ?').run(table.id);
-
-    if (orderRateLimit) orderRateLimit.record(table.id);
-
-    const io = getIO();
     if (io) {
       io.to('kitchen').emit('order:new', { order, items: itemsWithOptions });
+      io.to('admin').emit('order:new', { order, items: itemsWithOptions });
       io.to(`order-${orderId}`).emit('order:updated', { orderId });
     }
+  } else if (io) {
+    io.to(`order-${orderId}`).emit('order:updated', { orderId });
+  }
 
-    res.status(201).json({ order, items: itemsWithOptions });
+  res.status(201).json({ order, items: itemsWithOptions, requires_payment: requiresPayment });
   });
+
+      router.post('/api/customer/orders/:id/pay', (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return res.status(400).json({ error: 'invalid order id' });
+  }
+
+  const { token, method } = req.body ?? {};
+  const { table, error } = findTableByToken(db, token);
+  if (error === 'notfound') return res.status(404).json({ error: 'table not found' });
+  if (error === 'inactive') return res.status(410).json({ error: 'table inactive' });
+  if (error) return res.status(400).json({ error: 'token is required' });
+
+  const existing = db.prepare('SELECT * FROM orders WHERE id = ? AND table_id = ?').get(orderId, table.id);
+  if (!existing) return res.status(404).json({ error: 'order not found' });
+  if (existing.session_ended_at) {
+    return res.status(410).json({ error: 'order session has ended' });
+  }
+  if (existing.status === 'cancelled') {
+    return res.status(409).json({ error: 'order is cancelled' });
+  }
+
+  const allowedMethods = new Set(['card_demo', 'qr_demo', 'cash_demo', 'wallet_demo']);
+  const cleanMethod = typeof method === 'string' && allowedMethods.has(method) ? method : 'qr_demo';
+  const ref = `DEMO-${orderId}-${Date.now().toString(36).toUpperCase()}`;
+
+  const wasUnpaid = existing.payment_status !== 'paid';
+  if (wasUnpaid) {
+    db.prepare(
+      `UPDATE orders
+          SET payment_status = 'paid',
+              payment_method = ?,
+              payment_ref = ?,
+              paid_at = CURRENT_TIMESTAMP,
+              updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?`
+    ).run(cleanMethod, ref, orderId);
+
+    db.prepare('UPDATE tables SET last_activity_at = CURRENT_TIMESTAMP WHERE id = ?').run(table.id);
+  }
+
+  const loaded = loadOrderWithItems(db, orderId);
+  const io = getIO();
+  if (io && wasUnpaid) {
+    io.to('kitchen').emit('order:new', { order: loaded.order, items: loaded.items });
+    io.to('admin').emit('order:new', { order: loaded.order, items: loaded.items });
+  }
+  if (io) {
+    io.to(`order-${orderId}`).emit('order:updated', { orderId });
+  }
+
+  res.json({ order: loaded.order, items: loaded.items, paid: true });
+});
 
   router.get('/api/customer/orders', (req, res) => {
     const { table, error } = findTableByToken(db, req.query.token);

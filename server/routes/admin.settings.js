@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-const ALLOWED_KEYS = new Set(['restaurant_name', 'currency', 'default_language']);
+const ALLOWED_KEYS = new Set(['restaurant_name', 'currency', 'default_language', 'demo_payment_enabled']);
 
 export function adminSettingsRouter({ db }) {
   const router = Router();
@@ -16,6 +16,7 @@ export function adminSettingsRouter({ db }) {
     if (!('restaurant_name' in out)) out.restaurant_name = 'My Restaurant';
     if (!('currency' in out)) out.currency = 'MMK';
     if (!('default_language' in out)) out.default_language = 'en';
+      if (!('demo_payment_enabled' in out)) out.demo_payment_enabled = '0';
     res.json(out);
   });
 
