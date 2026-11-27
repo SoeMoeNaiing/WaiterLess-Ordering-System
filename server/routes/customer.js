@@ -340,13 +340,31 @@ export function customerRouter({ db, orderRateLimit }) {
     const orderItems = db
       .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id')
       .all(orderId);
-    const optionsStmt = db.prepare(
-      'SELECT group_name_snapshot, choice_name_snapshot FROM order_item_options WHERE order_item_id = ?'
-    );
-    const itemsWithOptions = orderItems.map((it) => ({
-      ...it,
-      options: optionsStmt.all(it.id),
-    }));
+      const orderItemIds = orderItems.map((it) => it.id);
+  const optionsByOrderItem = new Map();
+  if (orderItemIds.length > 0) {
+    const placeholders = orderItemIds.map(() => '?').join(', ');
+    const rows = db.prepare(
+      `SELECT order_item_id, group_name_snapshot, choice_name_snapshot
+         FROM order_item_options
+        WHERE order_item_id IN (${placeholders})
+        ORDER BY id`
+    ).all(...orderItemIds);
+
+    for (const row of rows) {
+      if (!optionsByOrderItem.has(row.order_item_id)) {
+        optionsByOrderItem.set(row.order_item_id, []);
+      }
+      optionsByOrderItem.get(row.order_item_id).push({
+        group_name_snapshot: row.group_name_snapshot,
+        choice_name_snapshot: row.choice_name_snapshot,
+      });
+    }
+  }
+  const itemsWithOptions = orderItems.map((it) => ({
+    ...it,
+    options: optionsByOrderItem.get(it.id) || [],
+  }));
 
     db.prepare('UPDATE tables SET last_activity_at = CURRENT_TIMESTAMP WHERE id = ?').run(table.id);
 
