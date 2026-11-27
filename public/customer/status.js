@@ -78,10 +78,17 @@ function renderOrderCard(order, token) {
     el('div', { className: 'order-sub', text: info.sub }),
   ]);
 
+  const methodLabels = {
+    mmqr: 'MMQR',
+    kpay: 'KBZPay',
+    wavepay: 'Wave Pay',
+    ayapay: 'AYA Pay',
+    counter: 'Counter Pay',
+  };
   const payBadge = order.payment_method
     ? el('span', {
-        className: `pay-badge${isPendingPayment ? ' unpaid' : ''}`,
-        text: isPendingPayment ? 'Unpaid' : `Paid (${order.payment_method.replace('_demo', '').toUpperCase()})`,
+        className: 'pay-badge',
+        text: `Paid • ${methodLabels[order.payment_method] || order.payment_method.toUpperCase()}`,
       })
     : null;
 

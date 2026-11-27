@@ -1203,8 +1203,47 @@ function connectAdminSocket() {
     refreshLiveBadgeOnly();
   });
 
+const ADMIN_PAYMENT_LABELS = {
+  mmqr: 'MMQR',
+  kpay: 'KBZPay',
+  wavepay: 'Wave Pay',
+  ayapay: 'AYA Pay',
+  counter: 'Counter Pay',
+};
+
+function showAdminLiveToast(msg) {
+  let elToast = document.getElementById('admin-live-toast');
+  if (!elToast) {
+    elToast = document.createElement('div');
+    elToast.id = 'admin-live-toast';
+    elToast.style.cssText = [
+      'position:fixed;right:18px;bottom:18px;z-index:9999;',
+      'background:#0a58ca;color:#fff;padding:10px 15px;border-radius:10px;',
+      'box-shadow:0 8px 24px rgba(10,88,202,0.25);font-size:0.88rem;font-weight:600;',
+      'max-width:360px;transition:opacity 0.25s ease;'
+    ].join('');
+    document.body.appendChild(elToast);
+  }
+  elToast.textContent = msg;
+  elToast.style.opacity = '1';
+  clearTimeout(elToast._timer);
+  elToast._timer = setTimeout(() => {
+    elToast.style.opacity = '0';
+  }, 4200);
+}
+
   adminSocket.on('order:new', (payload) => {
     console.log('[admin socket] order:new', payload?.order?.id);
+    const method = payload?.payment?.method || payload?.order?.payment_method;
+    const pLabel = method ? (ADMIN_PAYMENT_LABELS[method] || method.replace(/_demo$/i, '').toUpperCase()) : null;
+    const oid = payload?.order?.id;
+    if (oid) {
+      showAdminLiveToast(
+        pLabel
+          ? `Order #${oid} confirmed & paid via ${pLabel}`
+          : `New Order #${oid} received`
+      );
+    }
     refreshLive();
     refreshDashboard();
     refreshLiveBadgeOnly();

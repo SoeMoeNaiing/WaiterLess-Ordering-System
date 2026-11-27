@@ -284,31 +284,72 @@
       padding: 0.1rem 0.4rem;
       border-radius: 4px;
     }
-    .demo-pay-box { display: flex; flex-direction: column; gap: 0.75rem; }
+      .demo-pay-box { display: flex; flex-direction: column; gap: 0.85rem; }
+    .demo-pay-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .demo-pay-badge {
-      display: inline-block; align-self: flex-start;
-      background: #fff3cd; color: #856404; border: 1px solid #ffe69c;
-      font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      background: #eef4ff; color: #0a58ca; border: 1px solid #cfe2ff;
+      font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;
+      letter-spacing: 0.02em;
     }
     .demo-pay-summary {
-      background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px;
-      padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;
-      font-weight: 700; font-size: 1.05rem;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef4ff 100%);
+      border: 1px solid #dbeafe; border-radius: 10px;
+      padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;
     }
-    .demo-pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .demo-pay-summary .lbl { font-size: 0.82rem; color: #475569; font-weight: 600; }
+    .demo-pay-summary .amt { font-size: 1.2rem; color: #0f172a; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .demo-pay-methods { display: flex; flex-direction: column; gap: 0.5rem; }
     .demo-pay-method {
-      padding: 0.65rem 0.75rem; border: 1.5px solid #dee2e6; border-radius: 8px;
-      background: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.65rem 0.8rem; border: 1.5px solid #e2e8f0; border-radius: 10px;
+      background: #fff; cursor: pointer; text-align: left; transition: all 0.15s ease;
     }
+    .demo-pay-method:hover { border-color: #93c5fd; background: #f8fafc; }
     .demo-pay-method.selected {
-      border-color: #0a58ca; background: #eef4ff; color: #0a58ca;
+      border-color: #0a58ca; background: #eff6ff; box-shadow: 0 0 0 3px rgba(10,88,202,0.12);
+    }
+    .demo-pay-icon {
+      width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .demo-pay-meta { display: flex; flex-direction: column; flex: 1; }
+    .demo-pay-name { font-weight: 700; font-size: 0.92rem; color: #0f172a; }
+    .demo-pay-desc { font-size: 0.76rem; color: #64748b; }
+    .demo-pay-radio {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .demo-pay-method.selected .demo-pay-radio { border-color: #0a58ca; }
+    .demo-pay-method.selected .demo-pay-radio::after {
+      content: ""; width: 9px; height: 9px; border-radius: 50%; background: #0a58ca;
     }
     .demo-pay-confirm {
-      width: 100%; padding: 0.85rem; background: #198754; color: #fff;
-      border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer;
+      width: 100%; padding: 0.9rem; background: #198754; color: #fff;
+      border: none; border-radius: 10px; font-weight: 700; font-size: 1rem; cursor: pointer;
+      transition: background 0.15s ease;
     }
-    .demo-pay-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
-    .demo-pay-hint { font-size: 0.82rem; color: #6c757d; margin: 0; }
+    .demo-pay-confirm:hover { background: #157347; }
+    .demo-pay-confirm:disabled { opacity: 0.65; cursor: not-allowed; }
+    .demo-pay-stage {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 1.5rem 0.75rem; gap: 0.75rem;
+    }
+    .demo-spinner {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 4px solid #dbeafe; border-top-color: #0a58ca;
+      animation: demoSpin 0.8s linear infinite;
+    }
+    .demo-check {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: #198754; color: #fff; font-size: 1.75rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      animation: demoPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .demo-stage-title { font-weight: 700; font-size: 1.05rem; color: #0f172a; }
+    .demo-stage-sub { font-size: 0.85rem; color: #64748b; }
+    @keyframes demoSpin { to { transform: rotate(360deg); } }
+    @keyframes demoPop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
   </style>
 </head>
 <body>
@@ -345,6 +386,6 @@
   <div id="picker-overlay" class="picker-overlay">
     <div class="picker-sheet" id="picker-sheet"></div>
   </div>
-<script type="module" src="/customer/menu.js?v=11"></script>
+<script type="module" src="/customer/menu.js?v=12"></script>
 </body>
 </html>

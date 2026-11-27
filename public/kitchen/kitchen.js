@@ -128,6 +128,16 @@ function connectSocket() {
 
   socket.on('order:new', (payload) => {
     console.log('[kitchen socket] order:new', payload?.order?.id);
+    const method = payload?.payment?.method || payload?.order?.payment_method;
+    const pLabel = formatPaymentLabel(method);
+    const oid = payload?.order?.id;
+    if (oid) {
+      showKitchenLiveNotice(
+        pLabel
+          ? `New Paid Order #${oid} via ${pLabel}`
+          : `New Order #${oid} received`
+      );
+    }
     refresh();
   });
 
@@ -239,6 +249,40 @@ async function patchOrder(id, payload) {
   return res.json();
 }
 
+const PAYMENT_LABELS = {
+  mmqr: 'MMQR',
+  kpay: 'KBZPay',
+  wavepay: 'Wave Pay',
+  ayapay: 'AYA Pay',
+  counter: 'Counter Pay',
+};
+
+function formatPaymentLabel(method) {
+  if (!method) return null;
+  return PAYMENT_LABELS[method] || method.replace(/_demo$/i, '').toUpperCase();
+}
+
+function showKitchenLiveNotice(text) {
+  let box = document.getElementById('kitchen-live-toast');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'kitchen-live-toast';
+    box.style.cssText = [
+      'position:fixed;right:16px;bottom:16px;z-index:9999;',
+      'background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;',
+      'box-shadow:0 8px 24px rgba(15,23,42,0.22);font-size:0.88rem;font-weight:600;',
+      'max-width:340px;transition:opacity 0.25s ease;'
+    ].join('');
+    document.body.appendChild(box);
+  }
+  box.textContent = text;
+  box.style.opacity = '1';
+  clearTimeout(box._timer);
+  box._timer = setTimeout(() => {
+    box.style.opacity = '0';
+  }, 4200);
+}
+
 function renderOrder(o, isNew) {
   const mins = ageMinutes(o.created_at);
 
@@ -278,7 +322,16 @@ function renderOrder(o, isNew) {
     itemsList.appendChild(line);
   }
 
-  const nodes = [head, itemsList];
+  const pLabel = formatPaymentLabel(o.payment_method);
+  const nodes = [head];
+  if (pLabel) {
+    nodes.push(el('div', {
+      className: 'payment-tag',
+      style: 'margin:0.35rem 0.75rem 0;padding:0.25rem 0.55rem;border-radius:6px;background:#ecfdf5;color:#047857;font-size:0.78rem;font-weight:700;display:inline-block;',
+      text: `Paid • ${pLabel}`,
+    }));
+  }
+  nodes.push(itemsList);
 
   if (o.notes) {
     nodes.push(el('div', { className: 'notes', text: `Note: ${o.notes}` }));

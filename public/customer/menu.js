@@ -465,20 +465,34 @@ function showCartToast() {
   cartToastTimer = setTimeout(() => tEl.classList.remove('show'), 1400);
 }
 
+function createPaymentIcon(id) {
+  const wrap = document.createElement('div');
+  wrap.className = 'demo-pay-icon';
+  const svgs = {
+    mmqr: '<svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="8" fill="#0F172A"/><rect x="6" y="6" width="9" height="9" rx="1.5" fill="none" stroke="#38BDF8" stroke-width="2"/><rect x="8.5" y="8.5" width="4" height="4" fill="#38BDF8"/><rect x="21" y="6" width="9" height="9" rx="1.5" fill="none" stroke="#FACC15" stroke-width="2"/><rect x="23.5" y="8.5" width="4" height="4" fill="#FACC15"/><rect x="6" y="21" width="9" height="9" rx="1.5" fill="none" stroke="#F43F5E" stroke-width="2"/><rect x="8.5" y="23.5" width="4" height="4" fill="#F43F5E"/><text x="25.5" y="27" text-anchor="middle" fill="#FFFFFF" font-size="7" font-weight="800" font-family="sans-serif">MMQR</text></svg>',
+    kpay: '<svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="8" fill="#0054A6"/><circle cx="18" cy="18" r="11" fill="#FFFFFF" fill-opacity="0.14"/><text x="18" y="22" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" font-family="sans-serif">KPay</text></svg>',
+    wavepay: '<svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="8" fill="#FACC15"/><path d="M6 21c3-4 6-4 9 0s6 4 9 0 4-3 6-1" fill="none" stroke="#0284C7" stroke-width="2.6" stroke-linecap="round"/><text x="18" y="14" text-anchor="middle" fill="#0F172A" font-size="8.5" font-weight="800" font-family="sans-serif">WAVE</text></svg>',
+    ayapay: '<svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="8" fill="#B91C1C"/><text x="18" y="21.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="sans-serif">AYA</text></svg>',
+    counter: '<svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="8" fill="#15803D"/><rect x="7" y="11" width="22" height="14" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="2"/><circle cx="18" cy="18" r="3" fill="#FFFFFF"/></svg>',
+  };
+  wrap.innerHTML = svgs[id] || svgs.mmqr;
+  return wrap;
+}
+
 function showDemoPaymentStep(token, order) {
   const inner = $('cart-inner');
   inner.dataset.mode = 'payment';
 
   const methods = [
-    { id: 'qr_demo', label: 'QR Pay (Demo)' },
-    { id: 'card_demo', label: 'Card (Demo)' },
-    { id: 'wallet_demo', label: 'Wallet (Demo)' },
-    { id: 'cash_demo', label: 'Counter Cash (Demo)' },
+    { id: 'mmqr', name: 'MMQR Scan & Pay', desc: 'Instant Myanmar National QR interoperable payment' },
+    { id: 'kpay', name: 'KBZPay', desc: 'Pay directly with KBZPay mobile wallet' },
+    { id: 'wavepay', name: 'Wave Pay', desc: 'Pay with WaveMoney / WavePay wallet' },
+    { id: 'ayapay', name: 'AYA Pay', desc: 'Pay with AYA Pay mobile wallet' },
+    { id: 'counter', name: 'Counter Pay', desc: 'Pay cashier at counter (notifies staff immediately)' },
   ];
-  let selectedMethod = 'qr_demo';
+  let selectedMethod = 'mmqr';
 
-  const title = $('cart-title');
-  title.textContent = `Demo Payment — Order #${order.id}`;
+  $('cart-title').textContent = `Checkout Payment — Order #${order.id}`;
 
   const itemsBox = $('cart-items');
   itemsBox.replaceChildren();
@@ -487,38 +501,56 @@ function showDemoPaymentStep(token, order) {
   err.style.display = 'none';
   err.textContent = '';
 
-  const placeBtn = $('place-order');
-  placeBtn.style.display = 'none';
-
-  const closeBtn = $('cart-close');
-  closeBtn.textContent = 'Pay on Orders Page';
-  closeBtn.onclick = () => {
-    window.location.href = `/t/${token}/orders`;
-  };
+  // Hide both Place Order and Close buttons so payment is completed cleanly before navigating
+  $('place-order').style.display = 'none';
+  $('cart-close').style.display = 'none';
 
   const methodButtons = methods.map((m) => {
     const b = el('button', {
       type: 'button',
       className: `demo-pay-method${m.id === selectedMethod ? ' selected' : ''}`,
-      text: m.label,
       onclick: () => {
         selectedMethod = m.id;
         for (const btnEl of methodButtons) btnEl.classList.remove('selected');
         b.classList.add('selected');
       },
-    });
+    }, [
+      createPaymentIcon(m.id),
+      el('div', { className: 'demo-pay-meta' }, [
+        el('span', { className: 'demo-pay-name', text: m.name }),
+        el('span', { className: 'demo-pay-desc', text: m.desc }),
+      ]),
+      el('span', { className: 'demo-pay-radio' }),
+    ]);
     return b;
   });
 
   const confirmBtn = el('button', {
     type: 'button',
     className: 'demo-pay-confirm',
-    text: `Pay ${formatPrice(order.total)} & Send to Kitchen`,
+    text: `Confirm & Pay ${formatPrice(order.total)}`,
     onclick: async () => {
       err.style.display = 'none';
-      confirmBtn.disabled = true;
-      confirmBtn.textContent = 'Processing demo payment…';
+      const chosen = methods.find((x) => x.id === selectedMethod) || methods[0];
+
+      const stageTitle = el('div', { className: 'demo-stage-title', text: `Connecting to ${chosen.name}…` });
+      const stageSub = el('div', { className: 'demo-stage-sub', text: 'Authorizing simulated transaction' });
+      const indicator = el('div', { className: 'demo-spinner' });
+
+      itemsBox.replaceChildren(el('div', { className: 'demo-pay-stage' }, [
+        indicator,
+        stageTitle,
+        stageSub,
+      ]));
+
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       try {
+        await wait(550);
+        stageTitle.textContent = selectedMethod === 'counter'
+          ? 'Notifying Counter & Kitchen…'
+          : `Verifying ${chosen.name} Payment…`;
+        stageSub.textContent = `Order #${order.id} • ${formatPrice(order.total)}`;
+
         const payRes = await fetch(`/api/customer/orders/${order.id}/pay`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -526,25 +558,33 @@ function showDemoPaymentStep(token, order) {
         });
         const payBody = await payRes.json().catch(() => ({}));
         if (!payRes.ok) throw new Error(payBody.error || `HTTP ${payRes.status}`);
+
+        await wait(450);
+        indicator.className = 'demo-check';
+        indicator.textContent = '✓';
+        stageTitle.textContent = selectedMethod === 'counter'
+          ? 'Counter Payment Notified!'
+          : 'Payment Confirmed!';
+        stageSub.textContent = `Paid via ${chosen.name} • Ref ${payBody.order?.payment_ref || ''}`;
+
+        await wait(850);
         window.location.href = `/t/${token}/orders`;
       } catch (payErr) {
         err.textContent = payErr.message || 'Demo payment failed';
         err.style.display = 'block';
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = `Pay ${formatPrice(order.total)} & Send to Kitchen`;
+        showDemoPaymentStep(token, order);
       }
     },
   });
 
   itemsBox.appendChild(el('div', { className: 'demo-pay-box' }, [
-    el('span', { className: 'demo-pay-badge', text: 'DEMO MODE — NO REAL CHARGE' }),
-    el('p', {
-      className: 'demo-pay-hint',
-      text: 'Kitchen receives your order immediately after demo payment confirmation.',
-    }),
+    el('div', { className: 'demo-pay-header' }, [
+      el('span', { className: 'demo-pay-badge', text: 'DEMO CHECKOUT' }),
+      el('span', { className: 'demo-pay-desc', text: 'Select payment method' }),
+    ]),
     el('div', { className: 'demo-pay-summary' }, [
-      el('span', { text: `Order #${order.id}` }),
-      el('span', { text: formatPrice(order.total) }),
+      el('span', { className: 'lbl', text: `Total Payable (Order #${order.id})` }),
+      el('span', { className: 'amt', text: formatPrice(order.total) }),
     ]),
     el('div', { className: 'demo-pay-methods' }, methodButtons),
     confirmBtn,

@@ -450,8 +450,8 @@ export function customerRouter({ db, orderRateLimit }) {
     return res.status(409).json({ error: 'order is cancelled' });
   }
 
-  const allowedMethods = new Set(['card_demo', 'qr_demo', 'cash_demo', 'wallet_demo']);
-  const cleanMethod = typeof method === 'string' && allowedMethods.has(method) ? method : 'qr_demo';
+  const allowedMethods = new Set(['mmqr', 'kpay', 'wavepay', 'ayapay', 'counter']);
+      const cleanMethod = typeof method === 'string' && allowedMethods.has(method) ? method : 'mmqr';
   const ref = `DEMO-${orderId}-${Date.now().toString(36).toUpperCase()}`;
 
   const wasUnpaid = existing.payment_status !== 'paid';
@@ -471,10 +471,19 @@ export function customerRouter({ db, orderRateLimit }) {
 
   const loaded = loadOrderWithItems(db, orderId);
   const io = getIO();
-  if (io && wasUnpaid) {
-    io.to('kitchen').emit('order:new', { order: loaded.order, items: loaded.items });
-    io.to('admin').emit('order:new', { order: loaded.order, items: loaded.items });
-  }
+        if (io && wasUnpaid) {
+        const payload = {
+          order: loaded.order,
+          items: loaded.items,
+          payment: {
+            status: loaded.order.payment_status,
+            method: loaded.order.payment_method,
+            ref: loaded.order.payment_ref,
+          },
+        };
+        io.to('kitchen').emit('order:new', payload);
+        io.to('admin').emit('order:new', payload);
+      }
   if (io) {
     io.to(`order-${orderId}`).emit('order:updated', { orderId });
   }
