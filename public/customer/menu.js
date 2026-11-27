@@ -186,6 +186,13 @@ function renderCartBar() {
 
 function renderCartPanel() {
   if ($('cart-inner').dataset.mode === 'confirmation') return;
+  if ($('cart-inner').dataset.mode === 'payment') {
+    delete $('cart-inner').dataset.mode;
+    $('cart-title').textContent = t('customer.your_cart');
+    $('place-order').style.display = '';
+    $('place-order').textContent = t('customer.place_order');
+    $('cart-close').style.display = '';
+  }
 
   const root = $('cart-items');
   root.replaceChildren();
@@ -491,105 +498,120 @@ function showDemoPaymentStep(token, order) {
     { id: 'counter', name: 'Counter Pay', desc: 'Pay cashier at counter (notifies staff immediately)' },
   ];
   let selectedMethod = 'mmqr';
+  let isSubmitting = false;
 
   $('cart-title').textContent = `Checkout Payment — Order #${order.id}`;
 
   const itemsBox = $('cart-items');
-  itemsBox.replaceChildren();
-
   const err = $('cart-error');
   err.style.display = 'none';
   err.textContent = '';
 
-  // Hide both Place Order and Close buttons so payment is completed cleanly before navigating
   $('place-order').style.display = 'none';
-  $('cart-close').style.display = 'none';
+  $('cart-close').style.display = '';
 
-  const methodButtons = methods.map((m) => {
-    const b = el('button', {
-      type: 'button',
-      className: `demo-pay-method${m.id === selectedMethod ? ' selected' : ''}`,
-      onclick: () => {
-        selectedMethod = m.id;
-        for (const btnEl of methodButtons) btnEl.classList.remove('selected');
-        b.classList.add('selected');
-      },
-    }, [
-      createPaymentIcon(m.id),
-      el('div', { className: 'demo-pay-meta' }, [
-        el('span', { className: 'demo-pay-name', text: m.name }),
-        el('span', { className: 'demo-pay-desc', text: m.desc }),
-      ]),
-      el('span', { className: 'demo-pay-radio' }),
-    ]);
-    return b;
-  });
-
-  const confirmBtn = el('button', {
-    type: 'button',
-    className: 'demo-pay-confirm',
-    text: `Confirm & Pay ${formatPrice(order.total)}`,
-    onclick: async () => {
+  function renderSelectorView(errorMsg) {
+    itemsBox.replaceChildren();
+    if (errorMsg) {
+      err.textContent = errorMsg;
+      err.style.display = 'block';
+    } else {
       err.style.display = 'none';
-      const chosen = methods.find((x) => x.id === selectedMethod) || methods[0];
+      err.textContent = '';
+    }
 
-      const stageTitle = el('div', { className: 'demo-stage-title', text: `Connecting to ${chosen.name}…` });
-      const stageSub = el('div', { className: 'demo-stage-sub', text: 'Authorizing simulated transaction' });
-      const indicator = el('div', { className: 'demo-spinner' });
+    const methodButtons = methods.map((m) => {
+      const b = el('button', {
+        type: 'button',
+        className: `demo-pay-method${m.id === selectedMethod ? ' selected' : ''}`,
+        disabled: isSubmitting,
+        onclick: () => {
+          if (isSubmitting) return;
+          selectedMethod = m.id;
+          for (const btnEl of methodButtons) btnEl.classList.remove('selected');
+          b.classList.add('selected');
+        },
+      }, [
+        createPaymentIcon(m.id),
+        el('div', { className: 'demo-pay-meta' }, [
+          el('span', { className: 'demo-pay-name', text: m.name }),
+          el('span', { className: 'demo-pay-desc', text: m.desc }),
+        ]),
+        el('span', { className: 'demo-pay-radio' }),
+      ]);
+      return b;
+    });
 
-      itemsBox.replaceChildren(el('div', { className: 'demo-pay-stage' }, [
-        indicator,
-        stageTitle,
-        stageSub,
-      ]));
+    const confirmBtn = el('button', {
+      type: 'button',
+      className: 'demo-pay-confirm',
+      disabled: isSubmitting,
+      text: isSubmitting ? 'Processing…' : `Confirm & Pay ${formatPrice(order.total)}`,
+      onclick: async () => {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        err.style.display = 'none';
+        err.textContent = '';
 
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      try {
-        await wait(550);
-        stageTitle.textContent = selectedMethod === 'counter'
-          ? 'Notifying Counter & Kitchen…'
-          : `Verifying ${chosen.name} Payment…`;
-        stageSub.textContent = `Order #${order.id} • ${formatPrice(order.total)}`;
+        const chosen = methods.find((x) => x.id === selectedMethod) || methods[0];
+        const stageTitle = el('div', { className: 'demo-stage-title', text: `Connecting to ${chosen.name}…` });
+        const stageSub = el('div', { className: 'demo-stage-sub', text: 'Authorizing simulated transaction' });
+        const indicator = el('div', { className: 'demo-spinner' });
 
-        const payRes = await fetch(`/api/customer/orders/${order.id}/pay`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, method: selectedMethod }),
-        });
-        const payBody = await payRes.json().catch(() => ({}));
-        if (!payRes.ok) throw new Error(payBody.error || `HTTP ${payRes.status}`);
+        itemsBox.replaceChildren(el('div', { className: 'demo-pay-stage' }, [
+          indicator,
+          stageTitle,
+          stageSub,
+        ]));
 
-        await wait(450);
-        indicator.className = 'demo-check';
-        indicator.textContent = '✓';
-        stageTitle.textContent = selectedMethod === 'counter'
-          ? 'Counter Payment Notified!'
-          : 'Payment Confirmed!';
-        stageSub.textContent = `Paid via ${chosen.name} • Ref ${payBody.order?.payment_ref || ''}`;
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        try {
+          await wait(550);
+          stageTitle.textContent = selectedMethod === 'counter'
+            ? 'Notifying Counter & Kitchen…'
+            : `Verifying ${chosen.name} Payment…`;
+          stageSub.textContent = `Order #${order.id} • ${formatPrice(order.total)}`;
 
-        await wait(850);
-        window.location.href = `/t/${token}/orders`;
-      } catch (payErr) {
-        err.textContent = payErr.message || 'Demo payment failed';
-        err.style.display = 'block';
-        showDemoPaymentStep(token, order);
-      }
-    },
-  });
+          const payRes = await fetch(`/api/customer/orders/${order.id}/pay`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, method: selectedMethod }),
+          });
+          const payBody = await payRes.json().catch(() => ({}));
+          if (!payRes.ok) throw new Error(payBody.error || `HTTP ${payRes.status}`);
 
-  itemsBox.appendChild(el('div', { className: 'demo-pay-box' }, [
-    el('div', { className: 'demo-pay-header' }, [
-      el('span', { className: 'demo-pay-badge', text: 'DEMO CHECKOUT' }),
-      el('span', { className: 'demo-pay-desc', text: 'Select payment method' }),
-    ]),
-    el('div', { className: 'demo-pay-summary' }, [
-      el('span', { className: 'lbl', text: `Total Payable (Order #${order.id})` }),
-      el('span', { className: 'amt', text: formatPrice(order.total) }),
-    ]),
-    el('div', { className: 'demo-pay-methods' }, methodButtons),
-    confirmBtn,
-  ]));
+          await wait(450);
+          indicator.className = 'demo-check';
+          indicator.textContent = '✓';
+          stageTitle.textContent = selectedMethod === 'counter'
+            ? 'Counter Payment Notified!'
+            : 'Payment Confirmed!';
+          stageSub.textContent = `Paid via ${chosen.name} • Ref ${payBody.order?.payment_ref || ''}`;
 
+          await wait(850);
+          window.location.href = `/t/${token}/orders`;
+        } catch (payErr) {
+          isSubmitting = false;
+          renderSelectorView(payErr.message || 'Demo payment failed');
+        }
+      },
+    });
+
+    itemsBox.appendChild(el('div', { className: 'demo-pay-box' }, [
+      el('div', { className: 'demo-pay-header' }, [
+        el('span', { className: 'demo-pay-badge', text: 'DEMO CHECKOUT' }),
+        el('span', { className: 'demo-pay-desc', text: 'Select payment method' }),
+      ]),
+      el('div', { className: 'demo-pay-summary' }, [
+        el('span', { className: 'lbl', text: `Total Payable (Order #${order.id})` }),
+        el('span', { className: 'amt', text: formatPrice(order.total) }),
+      ]),
+      el('div', { className: 'demo-pay-methods' }, methodButtons),
+      confirmBtn,
+    ]));
+  }
+
+  renderSelectorView('');
   $('cart-panel').classList.add('show');
 }
 
