@@ -71,10 +71,7 @@ function statusInfo(status) {
 }
 
 function renderOrderCard(order, token) {
-  const isPendingPayment = order.payment_status === 'pending_payment' && order.status !== 'cancelled';
-  const info = isPendingPayment
-    ? { label: 'Payment Required (Demo)', sub: 'Complete demo payment to send this order to the kitchen', cls: 'st-unpaid' }
-    : statusInfo(order.status);
+  const info = statusInfo(order.status);
 
   const head = el('div', { className: `order-card-head ${info.cls}` }, [
     el('div', { className: 'order-label', text: info.label }),
@@ -123,45 +120,6 @@ function renderOrderCard(order, token) {
   ]);
 
   const parts = [head, meta, list, total];
-
-  if (isPendingPayment) {
-    const select = el('select', { className: 'pay-now-select' }, [
-      el('option', { value: 'qr_demo', text: 'QR Pay (Demo)' }),
-      el('option', { value: 'card_demo', text: 'Card (Demo)' }),
-      el('option', { value: 'wallet_demo', text: 'Wallet (Demo)' }),
-      el('option', { value: 'cash_demo', text: 'Counter Cash (Demo)' }),
-    ]);
-    const payErr = el('div', { className: 'pay-now-err', style: 'display:none;' });
-    const payBtn = el('button', {
-      type: 'button',
-      className: 'pay-now-btn',
-      text: `Pay ${formatPrice(order.total)}`,
-      onclick: async () => {
-        payErr.style.display = 'none';
-        payBtn.disabled = true;
-        payBtn.textContent = 'Paying…';
-        try {
-          const res = await fetch(`/api/customer/orders/${order.id}/pay`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token, method: select.value }),
-          });
-          const body = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-          await loadOrders(token);
-        } catch (e) {
-          payErr.textContent = e.message || 'Payment failed';
-          payErr.style.display = 'block';
-          payBtn.disabled = false;
-          payBtn.textContent = `Pay ${formatPrice(order.total)}`;
-        }
-      },
-    });
-    parts.push(el('div', { className: 'pay-now-box' }, [
-      el('div', { className: 'pay-now-row' }, [select, payBtn]),
-      payErr,
-    ]));
-  }
 
   if (order.status === 'served') {
     parts.push(el('div', { className: 'receipt-action' }, [

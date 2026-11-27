@@ -94,28 +94,6 @@
       text-decoration: none;
     }
     .receipt-link:hover { text-decoration: underline; }
-    .order-card-head.st-unpaid { background: #fff3cd; color: #856404; }
-    .pay-badge {
-      display: inline-block; font-size: 0.72rem; font-weight: 700;
-      padding: 0.15rem 0.5rem; border-radius: 999px;
-      background: #e6f4ea; color: #198754;
-    }
-    .pay-badge.unpaid { background: #fff3cd; color: #856404; }
-    .pay-now-box {
-      padding: 0.75rem 1.25rem 1rem; border-top: 1px solid #f0f0f0;
-      display: flex; flex-direction: column; gap: 0.5rem; background: #fffdf5;
-    }
-    .pay-now-row { display: flex; gap: 0.5rem; }
-    .pay-now-select {
-      flex: 1; padding: 0.55rem 0.65rem; border: 1px solid #ced4da;
-      border-radius: 8px; background: #fff; font-size: 0.9rem;
-    }
-    .pay-now-btn {
-      padding: 0.55rem 0.95rem; background: #198754; color: #fff;
-      border: none; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
-    }
-    .pay-now-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .pay-now-err { color: #b02a37; font-size: 0.82rem; }
   </style>
 </head>
 <body>
@@ -128,6 +106,6 @@
   </main>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="/customer/status.js?v=12"></script>
+  <script type="module" src="/customer/status.js?v=13"></script>
 </body>
 </html>
