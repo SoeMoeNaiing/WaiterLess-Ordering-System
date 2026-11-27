@@ -230,63 +230,21 @@ export function customerRouter({ db, orderRateLimit }) {
     }
   }
 
-      // Batch-load option groups and choices for all active items
-      const itemIds = items.map((it) => it.id);
-      const groupsByItem = new Map();
-      const allGroups = [];
+  const enrichItem = (it) => {
+    const groups = groupsByItem.get(it.id) || [];
+    if (groups.length === 0) return { ...it, option_groups: [] };
 
-      if (itemIds.length > 0) {
-        const itemPlaceholders = itemIds.map(() => '?').join(', ');
-        const fetchedGroups = db.prepare(
-          `SELECT id, menu_item_id, name, is_required, is_single_choice
-             FROM menu_item_option_groups
-            WHERE menu_item_id IN (${itemPlaceholders})
-            ORDER BY sort_order, id`
-        ).all(...itemIds);
-
-        for (const g of fetchedGroups) {
-          allGroups.push(g);
-          if (!groupsByItem.has(g.menu_item_id)) groupsByItem.set(g.menu_item_id, []);
-          groupsByItem.get(g.menu_item_id).push(g);
-        }
-      }
-
-      const choicesByGroup = new Map();
-      if (allGroups.length > 0) {
-        const groupIds = allGroups.map((g) => g.id);
-        const groupPlaceholders = groupIds.map(() => '?').join(', ');
-        const fetchedChoices = db.prepare(
-          `SELECT id, group_id, name, is_default
-             FROM menu_item_option_choices
-            WHERE group_id IN (${groupPlaceholders})
-            ORDER BY sort_order, id`
-        ).all(...groupIds);
-
-        for (const c of fetchedChoices) {
-          if (!choicesByGroup.has(c.group_id)) choicesByGroup.set(c.group_id, []);
-          choicesByGroup.get(c.group_id).push({
-            id: c.id,
-            name: c.name,
-            is_default: c.is_default,
-          });
-        }
-      }
-
-      const enrichItem = (it) => {
-        const groups = groupsByItem.get(it.id) || [];
-        if (groups.length === 0) return { ...it, option_groups: [] };
-
-        return {
-          ...it,
-          option_groups: groups.map((g) => ({
-            id: g.id,
-            name: g.name,
-            is_required: g.is_required,
-            is_single_choice: g.is_single_choice,
-            choices: choicesByGroup.get(g.id) || [],
-          })),
-        };
-      };
+    return {
+      ...it,
+      option_groups: groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        is_required: g.is_required,
+        is_single_choice: g.is_single_choice,
+        choices: choicesByGroup.get(g.id) || [],
+      })),
+    };
+  };
 
     for (const arr of byCategory.values()) {
       for (let i = 0; i < arr.length; i++) arr[i] = enrichItem(arr[i]);
