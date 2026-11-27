@@ -393,9 +393,7 @@ function render(orders, token) {
     const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
     root.appendChild(el('div', { className: 'overall-slip-bar' }, [
       el('span', { className: 'overall-slip-summary', text: `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} • Total: ${formatPrice(grandTotal)}` }),
-      el('button', { type: 'button', className: 'receipt-btn', text: 'Download Overall Slip (PNG)', onclick: () => downloadOverallReceiptSlip(orders) }),
-    ]));
-    const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+]));
     root.appendChild(el('div', { className: 'overall-slip-bar' }, [
       el('span', { className: 'overall-slip-summary', text: `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} • Total: ${formatPrice(grandTotal)}` }),
       el('button', { type: 'button', className: 'receipt-btn', text: 'View Receipt', onclick: () => openOverallReceiptModal(orders) }),
