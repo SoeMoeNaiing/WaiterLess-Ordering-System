@@ -284,7 +284,32 @@
       padding: 0.1rem 0.4rem;
       border-radius: 4px;
     }
-</style>
+    .demo-pay-box { display: flex; flex-direction: column; gap: 0.75rem; }
+    .demo-pay-badge {
+      display: inline-block; align-self: flex-start;
+      background: #fff3cd; color: #856404; border: 1px solid #ffe69c;
+      font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px;
+    }
+    .demo-pay-summary {
+      background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px;
+      padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 1.05rem;
+    }
+    .demo-pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .demo-pay-method {
+      padding: 0.65rem 0.75rem; border: 1.5px solid #dee2e6; border-radius: 8px;
+      background: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: left;
+    }
+    .demo-pay-method.selected {
+      border-color: #0a58ca; background: #eef4ff; color: #0a58ca;
+    }
+    .demo-pay-confirm {
+      width: 100%; padding: 0.85rem; background: #198754; color: #fff;
+      border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer;
+    }
+    .demo-pay-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+    .demo-pay-hint { font-size: 0.82rem; color: #6c757d; margin: 0; }
+  </style>
 </head>
 <body>
   <header>
@@ -320,6 +345,6 @@
   <div id="picker-overlay" class="picker-overlay">
     <div class="picker-sheet" id="picker-sheet"></div>
   </div>
-<script type="module" src="/customer/menu.js?v=9"></script>
+<script type="module" src="/customer/menu.js?v=10"></script>
 </body>
 </html>

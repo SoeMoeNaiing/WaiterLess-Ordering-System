@@ -465,6 +465,94 @@ function showCartToast() {
   cartToastTimer = setTimeout(() => tEl.classList.remove('show'), 1400);
 }
 
+function showDemoPaymentStep(token, order) {
+  const inner = $('cart-inner');
+  inner.dataset.mode = 'payment';
+
+  const methods = [
+    { id: 'qr_demo', label: 'QR Pay (Demo)' },
+    { id: 'card_demo', label: 'Card (Demo)' },
+    { id: 'wallet_demo', label: 'Wallet (Demo)' },
+    { id: 'cash_demo', label: 'Counter Cash (Demo)' },
+  ];
+  let selectedMethod = 'qr_demo';
+
+  const title = $('cart-title');
+  title.textContent = `Demo Payment — Order #${order.id}`;
+
+  const itemsBox = $('cart-items');
+  itemsBox.replaceChildren();
+
+  const err = $('cart-error');
+  err.style.display = 'none';
+  err.textContent = '';
+
+  const placeBtn = $('place-order');
+  placeBtn.style.display = 'none';
+
+  const closeBtn = $('cart-close');
+  closeBtn.textContent = 'Pay on Orders Page';
+  closeBtn.onclick = () => {
+    window.location.href = `/t/${token}/orders`;
+  };
+
+  const methodButtons = methods.map((m) => {
+    const b = el('button', {
+      type: 'button',
+      className: `demo-pay-method${m.id === selectedMethod ? ' selected' : ''}`,
+      text: m.label,
+      onclick: () => {
+        selectedMethod = m.id;
+        for (const btnEl of methodButtons) btnEl.classList.remove('selected');
+        b.classList.add('selected');
+      },
+    });
+    return b;
+  });
+
+  const confirmBtn = el('button', {
+    type: 'button',
+    className: 'demo-pay-confirm',
+    text: `Pay ${formatPrice(order.total)} & Send to Kitchen`,
+    onclick: async () => {
+      err.style.display = 'none';
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Processing demo payment…';
+      try {
+        const payRes = await fetch(`/api/customer/orders/${order.id}/pay`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, method: selectedMethod }),
+        });
+        const payBody = await payRes.json().catch(() => ({}));
+        if (!payRes.ok) throw new Error(payBody.error || `HTTP ${payRes.status}`);
+        window.location.href = `/t/${token}/orders`;
+      } catch (payErr) {
+        err.textContent = payErr.message || 'Demo payment failed';
+        err.style.display = 'block';
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = `Pay ${formatPrice(order.total)} & Send to Kitchen`;
+      }
+    },
+  });
+
+  itemsBox.appendChild(el('div', { className: 'demo-pay-box' }, [
+    el('span', { className: 'demo-pay-badge', text: 'DEMO MODE — NO REAL CHARGE' }),
+    el('p', {
+      className: 'demo-pay-hint',
+      text: 'Kitchen receives your order immediately after demo payment confirmation.',
+    }),
+    el('div', { className: 'demo-pay-summary' }, [
+      el('span', { text: `Order #${order.id}` }),
+      el('span', { text: formatPrice(order.total) }),
+    ]),
+    el('div', { className: 'demo-pay-methods' }, methodButtons),
+    confirmBtn,
+  ]));
+
+  $('cart-panel').classList.add('show');
+}
+
 // ---------- Order submit ----------
 
 async function placeOrder() {
@@ -502,6 +590,13 @@ async function placeOrder() {
 
     cart = [];
     saveCart(token);
+    renderCartBar();
+
+    if (body.requires_payment && body.order) {
+      showDemoPaymentStep(token, body.order);
+      return;
+    }
+
     window.location.href = `/t/${token}/orders`;
   } catch (e) {
     let message = body.error || e.message || t('customer.error_generic');
