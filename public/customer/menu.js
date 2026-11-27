@@ -184,8 +184,24 @@ function renderCartBar() {
   bar.classList.add('show');
 }
 
+function resetCartModalState() {
+  const inner = $('cart-inner');
+  if (inner && inner.dataset.mode === 'payment') {
+    delete inner.dataset.mode;
+  }
+  if ($('cart-title')) $('cart-title').textContent = t('customer.your_cart');
+  if ($('place-order')) {
+    $('place-order').style.display = '';
+    $('place-order').textContent = t('customer.place_order');
+  }
+  if ($('cart-close')) {
+    $('cart-close').style.display = '';
+  }
+}
+
 function renderCartPanel() {
   if ($('cart-inner').dataset.mode === 'confirmation') return;
+  resetCartModalState();
   if ($('cart-inner').dataset.mode === 'payment') {
     delete $('cart-inner').dataset.mode;
     $('cart-title').textContent = t('customer.your_cart');
@@ -761,7 +777,8 @@ async function boot() {
 // ---------- Wiring ----------
 
 $('cart-bar').onclick = () => $('cart-panel').classList.add('show');
-$('cart-close').onclick = () => $('cart-panel').classList.remove('show');
+$('cart-close').onclick = () => resetCartModalState();
+  $('cart-panel').classList.remove('show');
 $('cart-panel').onclick = (e) => {
   if (e.target === $('cart-panel')) $('cart-panel').classList.remove('show');
 };
