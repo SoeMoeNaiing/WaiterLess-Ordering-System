@@ -184,31 +184,36 @@ function renderCartBar() {
   bar.classList.add('show');
 }
 
+function isPaymentStepActive() {
+  return $('cart-inner')?.dataset?.mode === 'payment';
+}
+
+function syncPlaceOrderVisibility() {
+  const po = $('place-order');
+  if (!po) return;
+  if (isPaymentStepActive()) {
+    po.style.display = 'none';
+  } else {
+    po.style.display = '';
+    po.textContent = t('customer.place_order');
+  }
+}
+
 function resetCartModalState() {
   const inner = $('cart-inner');
   if (inner && inner.dataset.mode === 'payment') {
     delete inner.dataset.mode;
   }
   if ($('cart-title')) $('cart-title').textContent = t('customer.your_cart');
-  if ($('place-order')) {
-    $('place-order').style.display = '';
-    $('place-order').textContent = t('customer.place_order');
-  }
   if ($('cart-close')) {
     $('cart-close').style.display = '';
   }
+  syncPlaceOrderVisibility();
 }
 
 function renderCartPanel() {
   if ($('cart-inner').dataset.mode === 'confirmation') return;
   resetCartModalState();
-  if ($('cart-inner').dataset.mode === 'payment') {
-    delete $('cart-inner').dataset.mode;
-    $('cart-title').textContent = t('customer.your_cart');
-    $('place-order').style.display = '';
-    $('place-order').textContent = t('customer.place_order');
-    $('cart-close').style.display = '';
-  }
 
   const root = $('cart-items');
   root.replaceChildren();
@@ -522,7 +527,7 @@ function createPaymentIcon(id) {
   return wrap;
 }
 
-function showDemoPaymentStep(token, order) {
+function showDemoPaymentStep(token, order, onPaid) {
   const inner = $('cart-inner');
   inner.dataset.mode = 'payment';
 
@@ -624,6 +629,7 @@ function showDemoPaymentStep(token, order) {
             : 'Payment Confirmed!';
           stageSub.textContent = `Paid via ${chosen.name} • Ref ${payBody.order?.payment_ref || ''}`;
 
+          if (typeof onPaid === 'function') onPaid();
           await wait(850);
           window.location.href = `/t/${token}/orders`;
         } catch (payErr) {
@@ -686,15 +692,20 @@ async function placeOrder() {
     body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
 
-    cart = [];
-    saveCart(token);
-    renderCartBar();
-
     if (body.requires_payment && body.order) {
-      showDemoPaymentStep(token, body.order);
+      showDemoPaymentStep(token, body.order, () => {
+        cart = [];
+        saveCart(token);
+        renderMenu();
+        renderCartBar();
+        renderCartPanel();
+      });
       return;
     }
 
+    cart = [];
+    saveCart(token);
+    renderCartBar();
     window.location.href = `/t/${token}/orders`;
   } catch (e) {
     let message = body.error || e.message || t('customer.error_generic');
@@ -776,11 +787,19 @@ async function boot() {
 
 // ---------- Wiring ----------
 
-$('cart-bar').onclick = () => $('cart-panel').classList.add('show');
-$('cart-close').onclick = () => resetCartModalState();
+$('cart-bar').onclick = () => {
+  syncPlaceOrderVisibility();
+  $('cart-panel').classList.add('show');
+};
+$('cart-close').onclick = () => {
+  resetCartModalState();
   $('cart-panel').classList.remove('show');
+};
 $('cart-panel').onclick = (e) => {
-  if (e.target === $('cart-panel')) $('cart-panel').classList.remove('show');
+  if (e.target === $('cart-panel')) {
+    resetCartModalState();
+    $('cart-panel').classList.remove('show');
+  }
 };
 $('place-order').onclick = placeOrder;
 $('picker-overlay').onclick = (e) => {
