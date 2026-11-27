@@ -199,7 +199,6 @@ function seedItems() {
 
 function seedOptions() {
   const getItem = db.prepare('SELECT id FROM menu_items WHERE name = ?');
-  const delGroups = db.prepare('DELETE FROM menu_item_option_groups WHERE menu_item_id = ?');
   const insertGroup = db.prepare(
     `INSERT INTO menu_item_option_groups
        (menu_item_id, name, is_required, is_single_choice, sort_order)
