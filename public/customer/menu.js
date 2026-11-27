@@ -310,26 +310,45 @@ function renderMenuItem(item) {
 
 let currentPickerItem = null;
 let currentPickerState = {};
+const pickerDraftsByItemId = new Map();
+
+function buildDefaultPickerState(item) {
+  const state = { selections: {}, notes: '' };
+  for (const g of item.option_groups || []) {
+    const def = g.choices.find((c) => c.is_default === 1);
+    state.selections[g.id] = def ? [def.id] : [];
+  }
+  return state;
+}
+
+function clonePickerState(state) {
+  const selections = {};
+  for (const [k, v] of Object.entries(state?.selections || {})) {
+    selections[k] = Array.isArray(v) ? [...v] : [];
+  }
+  return {
+    selections,
+    notes: typeof state?.notes === 'string' ? state.notes : '',
+  };
+}
+
+function saveCurrentPickerDraft() {
+  if (!currentPickerItem) return;
+  pickerDraftsByItemId.set(currentPickerItem.id, clonePickerState(currentPickerState));
+}
 
 function openPicker(item) {
+  saveCurrentPickerDraft();
   currentPickerItem = item;
-  currentPickerState = { selections: {}, notes: '' };
-
-  for (const g of item.option_groups) {
-    // Pre-select default choice if there is one
-    const def = g.choices.find((c) => c.is_default === 1);
-    if (def) {
-      currentPickerState.selections[g.id] = g.is_single_choice ? [def.id] : [def.id];
-    } else {
-      currentPickerState.selections[g.id] = [];
-    }
-  }
+  const saved = pickerDraftsByItemId.get(item.id);
+  currentPickerState = saved ? clonePickerState(saved) : buildDefaultPickerState(item);
 
   renderPickerSheet();
   $('picker-overlay').classList.add('show');
 }
 
 function closePicker() {
+  saveCurrentPickerDraft();
   $('picker-overlay').classList.remove('show');
   currentPickerItem = null;
   currentPickerState = {};
@@ -444,6 +463,7 @@ function renderPickerSheet() {
           }
         }
         addToCart(item.id, selections, currentPickerState.notes.trim());
+        pickerDraftsByItemId.delete(item.id);
         closePicker();
       },
     }),
