@@ -30,6 +30,37 @@ function orderWithItems(db, orderId) {
   return { ...order, items: enriched };
 }
 
+function attachBatchedOptions(db, ordersWithItems) {
+  const allItems = [];
+  for (const o of ordersWithItems) {
+    for (const it of o.items) allItems.push(it);
+  }
+  if (allItems.length === 0) return ordersWithItems;
+
+  const ids = allItems.map((it) => it.id);
+  const placeholders = ids.map(() => '?').join(', ');
+  const rows = db.prepare(
+    `SELECT order_item_id, group_name_snapshot, choice_name_snapshot
+       FROM order_item_options
+      WHERE order_item_id IN (${placeholders})
+      ORDER BY id`
+  ).all(...ids);
+
+  const byItem = new Map();
+  for (const r of rows) {
+    if (!byItem.has(r.order_item_id)) byItem.set(r.order_item_id, []);
+    byItem.get(r.order_item_id).push({
+      group_name_snapshot: r.group_name_snapshot,
+      choice_name_snapshot: r.choice_name_snapshot,
+    });
+  }
+
+  for (const it of allItems) {
+    it.options = byItem.get(it.id) || [];
+  }
+  return ordersWithItems;
+}
+
 export function kitchenRouter({ db }) {
   const router = Router();
 
@@ -57,25 +88,19 @@ export function kitchenRouter({ db }) {
         ORDER BY o.created_at ASC, o.id ASC`
     ).all(...params);
 
-    const itemsStmt = db.prepare(
-      `SELECT id, order_id, menu_item_id, name_snapshot, price_snapshot, qty, notes
-         FROM order_items
-        WHERE order_id = ?
-        ORDER BY id`
-    );
-    const optionsStmt = db.prepare(
-      'SELECT group_name_snapshot, choice_name_snapshot FROM order_item_options WHERE order_item_id = ?'
-    );
+      const itemsStmt = db.prepare(
+    `SELECT id, order_id, menu_item_id, name_snapshot, price_snapshot, qty, notes
+       FROM order_items
+      WHERE order_id = ?
+      ORDER BY id`
+  );
 
-    const enriched = orders.map((o) => {
-      const items = itemsStmt.all(o.id).map((it) => ({
-        ...it,
-        options: optionsStmt.all(it.id),
-      }));
-      return { ...o, items };
-    });
+  const enriched = attachBatchedOptions(
+    db,
+    orders.map((o) => ({ ...o, items: itemsStmt.all(o.id) }))
+  );
 
-    res.json(enriched);
+  res.json(enriched);
   });
 
   // PATCH /api/kitchen/orders/:id — update status and/or notes
