@@ -128,6 +128,21 @@ function cartTotal() {
   return total;
 }
 
+function normalizeCartEntries(entries) {
+  const merged = new Map();
+  for (const entry of entries) {
+    const nextSig = makeSignature(entry.itemId, entry.selections, entry.notes);
+    const normalized = { ...entry, signature: nextSig };
+    const existing = merged.get(nextSig);
+    if (existing) {
+      existing.qty += normalized.qty;
+    } else {
+      merged.set(nextSig, normalized);
+    }
+  }
+  return Array.from(merged.values());
+}
+
 function pruneStaleSelections(item, selections) {
   if (!item || !Array.isArray(item.option_groups) || !Array.isArray(selections)) return [];
   const validByGroup = new Map();

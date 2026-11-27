@@ -207,18 +207,24 @@ function connectStatusSocket(orderIds) {
   }
 
   // Reconnect if we have a new set of orders to watch
-  if (statusSocket && [...orderIds].some((id) => !watchedOrderIds.has(id))) {
-    // Join new rooms on existing socket
-    for (const id of orderIds) {
-      if (!watchedOrderIds.has(id)) {
-        statusSocket.emit('watch:order', { orderId: id });
-        watchedOrderIds.add(id);
-      }
+    if (statusSocket) {
+  const nextIds = new Set(orderIds);
+  for (const prevId of [...watchedOrderIds]) {
+    if (!nextIds.has(prevId)) {
+      statusSocket.emit('unwatch:order', { orderId: prevId });
+      watchedOrderIds.delete(prevId);
     }
-    return;
   }
+  for (const id of nextIds) {
+    if (!watchedOrderIds.has(id)) {
+      statusSocket.emit('watch:order', { orderId: id });
+      watchedOrderIds.add(id);
+    }
+  }
+  return;
+}
 
-  if (statusSocket) return;
+if (statusSocket) return;
 
   statusSocket = io({
     path: '/socket.io/',
