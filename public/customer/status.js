@@ -70,6 +70,251 @@ function statusInfo(status) {
   }
 }
 
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function resolveOrderPaymentText(order) {
+  const methodLabels = {
+    mmqr: 'MMQR',
+    kpay: 'KBZPay',
+    wavepay: 'Wave Pay',
+    ayapay: 'AYA Pay',
+    counter: 'Counter Pay',
+  };
+  if (order.payment_method) {
+    const label = methodLabels[order.payment_method] || order.payment_method.toUpperCase();
+    return order.payment_ref ? `${label} (${order.payment_ref})` : label;
+  }
+  if (order.payment_status === 'paid' || order.paid_at) {
+    return 'Paid';
+  }
+  return '';
+}
+
+function buildOverallReceiptCanvas(orders) {
+  const tableLabel = $('table-label')?.textContent?.trim() || '';
+  const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+  let lineCount = 0;
+  for (const o of orders) {
+    lineCount += 2;
+    const items = Array.isArray(o.items) ? o.items : [];
+    for (const it of items) {
+      lineCount += 1.2;
+      if (Array.isArray(it.options) && it.options.length > 0) lineCount += 0.85;
+      if (it.notes) lineCount += 0.85;
+    }
+  }
+
+  const width = 580;
+  const height = Math.max(440, Math.round(240 + lineCount * 24));
+  const scale = 2;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fillRect(0, 0, width, height);
+
+  const pad = 24;
+  const cardW = width - pad * 2;
+  const cardH = height - pad * 2;
+  ctx.fillStyle = '#ffffff';
+  drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = '#0a58ca';
+  drawRoundedRect(ctx, pad, pad, cardW, 92, 16);
+  ctx.fill();
+  ctx.fillRect(pad, pad + 60, cardW, 32);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText('OVERALL ORDER RECEIPT', pad + 24, pad + 38);
+
+  ctx.font = '500 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  const subParts = [
+    tableLabel,
+    `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}`,
+    new Date().toLocaleString(),
+  ].filter(Boolean);
+  ctx.fillText(subParts.join('  •  '), pad + 24, pad + 66);
+
+  let y = pad + 118;
+  ctx.fillStyle = '#f8fafc';
+  drawRoundedRect(ctx, pad + 20, y - 16, cardW - 40, 52, 10);
+  ctx.fill();
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText('TOTAL ORDERS', pad + 34, y);
+  ctx.fillText('GRAND TOTAL', pad + 210, y);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 14px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText(String(orders.length), pad + 34, y + 18);
+  ctx.fillStyle = '#0a58ca';
+  ctx.fillText(formatPrice(grandTotal), pad + 210, y + 18);
+
+  y += 58;
+
+  for (const o of orders) {
+    const payText = resolveOrderPaymentText(o);
+    const orderMeta = payText
+      ? `Order #${o.id} • ${String(o.status || '').toUpperCase()} • ${payText}`
+      : `Order #${o.id} • ${String(o.status || '').toUpperCase()}`;
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillText(orderMeta, pad + 24, y);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#334155';
+    ctx.fillText(formatPrice(o.total || 0), pad + cardW - 24, y);
+    ctx.textAlign = 'left';
+    y += 10;
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(pad + 24, y);
+    ctx.lineTo(pad + cardW - 24, y);
+    ctx.stroke();
+    y += 18;
+
+    const items = Array.isArray(o.items) ? o.items : [];
+    for (const it of items) {
+      ctx.fillStyle = '#0a58ca';
+      ctx.font = '700 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillText(`${it.qty}×`, pad + 28, y);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillText(it.name_snapshot || '', pad + 60, y);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(formatPrice((it.price_snapshot || 0) * (it.qty || 1)), pad + cardW - 24, y);
+      ctx.textAlign = 'left';
+      y += 18;
+
+      if (Array.isArray(it.options) && it.options.length > 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillText(it.options.map((opt) => opt.choice_name_snapshot).join(' · '), pad + 60, y);
+        y += 16;
+      }
+      if (it.notes) {
+        ctx.fillStyle = '#b45309';
+        ctx.font = 'italic 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillText(`Note: ${it.notes}`, pad + 60, y);
+        y += 16;
+      }
+    }
+    y += 10;
+  }
+
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.moveTo(pad + 24, y);
+  ctx.lineTo(pad + cardW - 24, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  y += 28;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 17px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText('GRAND TOTAL', pad + 24, y);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0a58ca';
+  ctx.fillText(formatPrice(grandTotal), pad + cardW - 24, y);
+  ctx.textAlign = 'left';
+
+  y += 34;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '500 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Overall Receipt • Saved Image Copy', width / 2, y);
+  ctx.textAlign = 'left';
+
+  return canvas;
+}
+
+function openOverallReceiptModal(orders) {
+  if (!Array.isArray(orders) || orders.length === 0) return;
+  document.querySelector('.receipt-modal-backdrop')?.remove();
+
+  const canvas = buildOverallReceiptCanvas(orders);
+  const dataUrl = canvas.toDataURL('image/png');
+
+  const closeModal = () => backdrop.remove();
+
+  const backdrop = el('div', {
+    className: 'receipt-modal-backdrop',
+    onclick: (e) => {
+      if (e.target === backdrop) closeModal();
+    },
+  }, [
+    el('div', { className: 'receipt-modal-card' }, [
+      el('div', { className: 'receipt-modal-head' }, [
+        el('h2', { text: 'Overall Receipt' }),
+        el('button', {
+          type: 'button',
+          className: 'receipt-close-btn',
+          text: '✕',
+          onclick: closeModal,
+        }),
+      ]),
+      el('div', { className: 'receipt-preview-body' }, [
+        el('img', {
+          className: 'receipt-preview-img',
+          src: dataUrl,
+          alt: 'Overall receipt preview',
+        }),
+      ]),
+      el('div', { className: 'receipt-modal-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'receipt-btn secondary',
+          text: 'Close',
+          onclick: closeModal,
+        }),
+        el('button', {
+          type: 'button',
+          className: 'receipt-btn',
+          text: 'Download PNG',
+          onclick: () => {
+            const link = document.createElement('a');
+            link.download = `overall-receipt-${Date.now()}.png`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          },
+        }),
+      ]),
+    ]),
+  ]);
+
+  document.body.appendChild(backdrop);
+}
+
 function renderOrderCard(order, token) {
   const info = statusInfo(order.status);
 
@@ -102,7 +347,7 @@ function renderOrderCard(order, token) {
   const list = el('ul', { className: 'items' });
   for (const it of items) {
     const children = [
-      el('span', { className: 'qty', text: `${it.qty}\u00d7` }),
+      el('span', { className: 'qty', text: `${it.qty}×` }),
       el('span', { className: 'name', text: it.name_snapshot }),
       el('span', { className: 'price', text: formatPrice(it.price_snapshot * it.qty) }),
     ];
@@ -126,21 +371,7 @@ function renderOrderCard(order, token) {
     el('span', { text: formatPrice(order.total) }),
   ]);
 
-  const parts = [head, meta, list, total];
-
-  if (order.status === 'served') {
-    parts.push(el('div', { className: 'receipt-action' }, [
-      el('a', {
-        className: 'receipt-link',
-        href: `/t/${token}/receipt/${order.id}`,
-        target: '_blank',
-        rel: 'noopener',
-        text: t('receipt.view_button'),
-      }),
-    ]));
-  }
-
-  return el('div', { className: 'card order-card' }, parts);
+  return el('div', { className: 'card order-card' }, [head, meta, list, total]);
 }
 
 function render(orders, token) {
@@ -159,6 +390,16 @@ function render(orders, token) {
       text: t('status.no_orders'),
     }));
   } else {
+    const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    root.appendChild(el('div', { className: 'overall-slip-bar' }, [
+      el('span', { className: 'overall-slip-summary', text: `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} • Total: ${formatPrice(grandTotal)}` }),
+      el('button', { type: 'button', className: 'receipt-btn', text: 'Download Overall Slip (PNG)', onclick: () => downloadOverallReceiptSlip(orders) }),
+    ]));
+    const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    root.appendChild(el('div', { className: 'overall-slip-bar' }, [
+      el('span', { className: 'overall-slip-summary', text: `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} • Total: ${formatPrice(grandTotal)}` }),
+      el('button', { type: 'button', className: 'receipt-btn', text: 'View Receipt', onclick: () => openOverallReceiptModal(orders) }),
+    ]));
     const grid = el('div', { className: 'orders-grid' });
     for (const o of orders) grid.appendChild(renderOrderCard(o, token));
     root.appendChild(grid);
