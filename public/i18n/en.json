@@ -120,5 +120,20 @@
   "receipt.error_generic": "Could not load receipt.",
   "receipt.save_image": "Save as image",
   "receipt.saving_image": "Saving…",
-  "receipt.image_saved": "Saved!"
+  "receipt.image_saved": "Saved!",
+  "customer.note_placeholder": "e.g. no onions, extra sauce",
+  "customer.payment_checkout_title": "Checkout Payment — Order #{id}",
+  "customer.pay_kpay_desc": "Pay directly with KBZPay mobile wallet",
+  "customer.pay_wavepay_desc": "Pay with WaveMoney / WavePay wallet",
+  "customer.notifying_counter": "Notifying Counter & Kitchen…",
+  "customer.verifying_payment": "Verifying {method} Payment…",
+  "customer.counter_notified": "Counter Payment Notified!",
+  "customer.payment_confirmed": "Payment Confirmed!",
+  "customer.paid_via_ref": "Paid via {method} • Ref {ref}",
+  "status.paid": "Paid",
+  "status.paid_via": "Paid • {method}",
+  "status.view_receipt": "View Receipt",
+  "status.overall_receipt": "Overall Receipt",
+  "status.overall_receipt_sub": "Overall Receipt • Saved Image Copy",
+  "status.download_png": "Download PNG"
 }

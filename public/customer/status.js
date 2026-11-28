@@ -94,7 +94,7 @@ function resolveOrderPaymentText(order) {
     return order.payment_ref ? `${label} (${order.payment_ref})` : label;
   }
   if (order.payment_status === 'paid' || order.paid_at) {
-    return 'Paid';
+    return t('status.paid');
   }
   return '';
 }
@@ -262,7 +262,7 @@ function buildOverallReceiptCanvas(orders) {
   ctx.fillStyle = '#94a3b8';
   ctx.font = '500 11px system-ui, -apple-system, "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Overall Receipt • Saved Image Copy', width / 2, y);
+  ctx.fillText(t('status.overall_receipt_sub'), width / 2, y);
   ctx.textAlign = 'left';
 
   return canvas;
@@ -285,7 +285,7 @@ function openOverallReceiptModal(orders) {
   }, [
     el('div', { className: 'receipt-modal-card' }, [
       el('div', { className: 'receipt-modal-head' }, [
-        el('h2', { text: 'Overall Receipt' }),
+        el('h2', { text: t('status.overall_receipt') }),
         el('button', {
           type: 'button',
           className: 'receipt-close-btn',
@@ -310,7 +310,7 @@ function openOverallReceiptModal(orders) {
         el('button', {
           type: 'button',
           className: 'receipt-btn',
-          text: 'Download PNG',
+          text: t('status.download_png'),
           onclick: () => {
             const link = document.createElement('a');
             link.download = `overall-receipt-${Date.now()}.png`;
@@ -345,7 +345,7 @@ function renderOrderCard(order, token) {
   const payBadge = order.payment_method
     ? el('span', {
         className: 'pay-badge',
-        text: `Paid • ${methodLabels[order.payment_method] || order.payment_method.toUpperCase()}`,
+        text: t('status.paid_via').replace('{method}', methodLabels[order.payment_method] || order.payment_method.toUpperCase()),
       })
     : null;
 
@@ -409,7 +409,7 @@ function render(orders, token) {
     el('button', {
       type: 'button',
       className: 'receipt-btn',
-      text: 'View Receipt',
+      text: t('status.view_receipt'),
       onclick: () => openOverallReceiptModal(orders),
     }),
     el('a', {

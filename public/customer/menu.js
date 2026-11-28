@@ -541,7 +541,7 @@ function renderPickerSheet() {
       const ta = el('textarea', {
         className: 'picker-notes',
         maxLength: 200,
-        placeholder: 'e.g. no onions, extra sauce',
+        placeholder: t('customer.note_placeholder'),
       });
       ta.value = currentPickerState.notes || '';
       ta.addEventListener('input', (e) => {
@@ -618,15 +618,15 @@ function showDemoPaymentStep(token, order, onPaid) {
 
   const methods = [
     { id: 'mmqr', name: 'MMQR Scan & Pay', desc: 'Instant Myanmar National QR interoperable payment' },
-    { id: 'kpay', name: 'KBZPay', desc: 'Pay directly with KBZPay mobile wallet' },
-    { id: 'wavepay', name: 'Wave Pay', desc: 'Pay with WaveMoney / WavePay wallet' },
+    { id: 'kpay', name: 'KBZPay', desc: t('customer.pay_kpay_desc') },
+    { id: 'wavepay', name: 'Wave Pay', desc: t('customer.pay_wavepay_desc') },
     { id: 'ayapay', name: 'AYA Pay', desc: 'Pay with AYA Pay mobile wallet' },
     { id: 'counter', name: 'Counter Pay', desc: 'Pay cashier at counter (notifies staff immediately)' },
   ];
   let selectedMethod = 'mmqr';
   let isSubmitting = false;
 
-  $('cart-title').textContent = `Checkout Payment — Order #${order.id}`;
+  $('cart-title').textContent = t('customer.payment_checkout_title').replace('{id}', String(order.id));
 
   const itemsBox = $('cart-items');
   const err = $('cart-error');
@@ -694,8 +694,8 @@ function showDemoPaymentStep(token, order, onPaid) {
         try {
           await wait(550);
           stageTitle.textContent = selectedMethod === 'counter'
-            ? 'Notifying Counter & Kitchen…'
-            : `Verifying ${chosen.name} Payment…`;
+            ? t('customer.notifying_counter')
+            : t('customer.verifying_payment').replace('{method}', chosen.name);
           stageSub.textContent = `Order #${order.id} • ${formatPrice(order.total)}`;
 
           const payRes = await fetch(`/api/customer/orders/${order.id}/pay`, {
@@ -710,9 +710,9 @@ function showDemoPaymentStep(token, order, onPaid) {
           indicator.className = 'demo-check';
           indicator.textContent = '✓';
           stageTitle.textContent = selectedMethod === 'counter'
-            ? 'Counter Payment Notified!'
-            : 'Payment Confirmed!';
-          stageSub.textContent = `Paid via ${chosen.name} • Ref ${payBody.order?.payment_ref || ''}`;
+            ? t('customer.counter_notified')
+            : t('customer.payment_confirmed');
+          stageSub.textContent = t('customer.paid_via_ref').replace('{method}', chosen.name).replace('{ref}', payBody.order?.payment_ref || '');
 
           if (typeof onPaid === 'function') onPaid();
           await wait(850);
