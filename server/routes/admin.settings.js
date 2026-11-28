@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-const ALLOWED_KEYS = new Set(['restaurant_name', 'currency', 'default_language', 'demo_payment_enabled']);
+const ALLOWED_KEYS = new Set(['restaurant_name', 'currency', 'default_language', 'demo_payment_enabled', 'enabled_payment_methods', 'receipt_footer']);
 
 export function adminSettingsRouter({ db }) {
   const router = Router();
@@ -17,6 +17,8 @@ export function adminSettingsRouter({ db }) {
     if (!('currency' in out)) out.currency = 'MMK';
     if (!('default_language' in out)) out.default_language = 'en';
       if (!('demo_payment_enabled' in out)) out.demo_payment_enabled = '0';
+    if (!('enabled_payment_methods' in out)) out.enabled_payment_methods = 'mmqr,kpay,wavepay,ayapay,counter';
+    if (!('receipt_footer' in out)) out.receipt_footer = '';
     res.json(out);
   });
 
@@ -29,7 +31,7 @@ export function adminSettingsRouter({ db }) {
       if (!ALLOWED_KEYS.has(key)) {
         return res.status(400).json({ error: `setting "${key}" is not editable` });
       }
-      if (typeof value !== 'string' || value.trim() === '') {
+      if (typeof value !== 'string' || (key !== 'receipt_footer' && value.trim() === '')) {
         return res.status(400).json({ error: `${key} must be a non-empty string` });
       }
       updates.push([key, value.trim()]);
