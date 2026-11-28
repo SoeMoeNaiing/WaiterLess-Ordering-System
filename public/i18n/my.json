@@ -149,5 +149,15 @@
   "status.view_receipt": "ပြေစာ ကြည့်ရန်",
   "status.overall_receipt": "စုစုပေါင်း ပြေစာ",
   "status.overall_receipt_sub": "စုစုပေါင်း ပြေစာ • ပုံမိတ္တူ",
-  "status.download_png": "PNG ဒေါင်းလုဒ်လုပ်ရန်"
+  "status.download_png": "PNG ဒေါင်းလုဒ်လုပ်ရန်",
+  "admin.payment_label": "ငွေပေးချေမှု",
+  "admin.paid": "ငွေရှင်းပြီး",
+  "admin.unpaid": "ငွေမရှင်းရသေးပါ",
+  "admin.method_kpay": "KBZPay",
+  "admin.method_wavepay": "Wave Pay",
+  "admin.method_counter": "ကောင်တာ",
+  "admin.method_cash": "ငွေသား",
+  "admin.method_mmqr": "MMQR",
+  "admin.pending_payment": "ငွေပေးချေရန် စောင့်ဆဲ",
+  "admin.method_ayapay": "AYA Pay"
 }

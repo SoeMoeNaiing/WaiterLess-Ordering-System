@@ -788,6 +788,10 @@ async function refreshLive() {
       const main = el('div', { className: 'live-order-main' }, [
         head,
         el('div', { className: 'live-order-items', text: itemsSummary, title: itemsSummary }),
+      el('div', {
+          className: `live-order-payment live-order-payment--${o.payment_status === 'paid' ? 'paid' : 'unpaid'}`,
+          text: formatPaymentSummary(o),
+        }),
       ]);
 
       const total = el('div', { className: 'live-order-total', text: o.total.toFixed(2) });
@@ -875,26 +879,27 @@ function moveLiveSelection(delta) {
 // ---------- Order history ----------
 
 function formatPaymentSummary(o) {
-  const methodLabels = {
-    mmqr: 'MMQR',
-    kpay: 'KBZPay',
-    wavepay: 'Wave Pay',
-    ayapay: 'AYA Pay',
-    counter: 'Counter Pay',
-  };
-  const statusText =
-    o.payment_status === 'paid'
-      ? 'Paid'
-      : o.payment_status === 'pending_payment'
-        ? 'Pending Payment'
-        : (o.payment_status || 'Pending Payment');
-  const methodText = o.payment_method
-    ? (methodLabels[o.payment_method] || String(o.payment_method).toUpperCase())
-    : '';
-  const parts = [statusText];
-  if (methodText) parts.push(methodText);
-  if (o.payment_ref) parts.push(`Ref: ${o.payment_ref}`);
-  return parts.join(' • ');
+const methodLabels = {
+mmqr: t('admin.method_mmqr'),
+kpay: t('admin.method_kpay'),
+wavepay: t('admin.method_wavepay'),
+ayapay: t('admin.method_ayapay'),
+counter: t('admin.method_counter'),
+cash: t('admin.method_cash'),
+};
+const statusText =
+o.payment_status === 'paid'
+  ? t('admin.paid')
+  : o.payment_status === 'pending_payment'
+    ? t('admin.pending_payment')
+    : (o.payment_status ? String(o.payment_status) : t('admin.unpaid'));
+const methodText = o.payment_method
+? (methodLabels[o.payment_method] || String(o.payment_method).toUpperCase())
+: '';
+const parts = [statusText];
+if (methodText) parts.push(methodText);
+if (o.payment_ref) parts.push(`Ref: ${o.payment_ref}`);
+return parts.join(' • ');
 }
 
 async function loadHistory(from, to) {

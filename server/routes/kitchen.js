@@ -80,6 +80,7 @@ export function kitchenRouter({ db }) {
 
     const orders = db.prepare(
       `SELECT o.id, o.table_id, o.status, o.total, o.notes,
+          o.payment_status, o.payment_method, o.payment_ref, o.paid_at,
               o.created_at, o.updated_at,
               t.table_number, t.label AS table_label
          FROM orders o
