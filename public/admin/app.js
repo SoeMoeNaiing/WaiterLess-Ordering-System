@@ -874,6 +874,24 @@ function moveLiveSelection(delta) {
 
 // ---------- Order history ----------
 
+function formatPaymentSummary(o) {
+  const methodLabels = {
+    mmqr: 'MMQR',
+    kpay: 'KBZPay',
+    wavepay: 'Wave Pay',
+    ayapay: 'AYA Pay',
+    counter: 'Counter Pay',
+  };
+  const statusText = o.payment_status === 'paid' ? 'Paid' : (o.payment_status || 'Unpaid');
+  const methodText = o.payment_method
+    ? (methodLabels[o.payment_method] || String(o.payment_method).toUpperCase())
+    : '';
+  const parts = [statusText];
+  if (methodText) parts.push(methodText);
+  if (o.payment_ref) parts.push(`Ref: ${o.payment_ref}`);
+  return parts.join(' • ');
+}
+
 async function loadHistory(from, to) {
   const msg = $('hist-summary');
   const root = $('hist-list');
@@ -904,21 +922,19 @@ async function loadHistory(from, to) {
       return;
     }
 
-    // Render header row
     const header = el('div', { className: 'history-header' }, [
       el('div', { className: 'history-col history-col-date', text: 'Date' }),
-      el('div', { className: 'history-col history-col-order', text: 'Order' }),
+      el('div', { className: 'history-col history-col-order', text: 'Order & Payment' }),
       el('div', { className: 'history-col history-col-status', text: 'Status' }),
-      el('div', { className: 'history-col history-col-items', text: 'Items' }),
+      el('div', { className: 'history-col history-col-items', text: 'Items & Details' }),
       el('div', { className: 'history-col history-col-total', text: 'Total' }),
     ]);
     root.appendChild(header);
 
     for (const o of data.orders) {
-      // Format date
-      const dt = new Date(o.created_at.replace(' ', 'T') + 'Z');
-      const dateStr = dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      const timeStr = dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const dt = new Date(String(o.created_at || '').replace(' ', 'T') + 'Z');
+      const dateStr = isNaN(dt.getTime()) ? String(o.created_at || '') : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      const timeStr = isNaN(dt.getTime()) ? '' : dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 
       const statusClass =
         o.status === 'served'    ? 'badge-active' :
@@ -926,10 +942,44 @@ async function loadHistory(from, to) {
         o.status === 'preparing' || o.status === 'ready' ? 'badge-busy' :
         'badge-idle';
 
-      const itemsCount = Array.isArray(o.items) ? o.items.length : 0;
-      const totalQty = Array.isArray(o.items)
-        ? o.items.reduce((sum, it) => sum + (it.qty || 0), 0)
-        : 0;
+      const items = Array.isArray(o.items) ? o.items : [];
+      const totalQty = items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+      const paySummary = formatPaymentSummary(o);
+
+      const itemNodes = [];
+      for (const it of items) {
+        const unitPrice = Number(it.price_snapshot || 0);
+        const lineTotal = (unitPrice * (Number(it.qty) || 1)).toFixed(2);
+        const optList = Array.isArray(it.options) && it.options.length > 0
+          ? it.options.map((opt) => (opt.group_name_snapshot ? `${opt.group_name_snapshot}: ${opt.choice_name_snapshot}` : opt.choice_name_snapshot)).join(' · ')
+          : '';
+
+        const detailParts = [`${it.qty}× ${it.name_snapshot} (${lineTotal})`];
+        if (optList) detailParts.push(`[${optList}]`);
+        if (it.notes) detailParts.push(`Note: "${it.notes}"`);
+
+        itemNodes.push(el('div', {
+          className: 'history-item-detail',
+          style: 'font-size: 0.85rem; line-height: 1.35;',
+          text: detailParts.join(' — '),
+        }));
+      }
+
+      if (o.notes) {
+        itemNodes.push(el('div', {
+          className: 'history-order-note',
+          style: 'font-size: 0.82rem; color: #b45309; margin-top: 2px;',
+          text: `Order note: "${o.notes}"`,
+        }));
+      }
+
+      if (o.paid_at) {
+        itemNodes.push(el('div', {
+          className: 'history-paid-at',
+          style: 'font-size: 0.78rem; color: #64748b;',
+          text: `Paid at: ${o.paid_at}`,
+        }));
+      }
 
       const row = el('div', { className: 'history-row' }, [
         el('div', { className: 'history-col history-col-date' }, [
@@ -939,13 +989,18 @@ async function loadHistory(from, to) {
         el('div', { className: 'history-col history-col-order' }, [
           el('div', { className: 'history-order-id', text: `#${o.id}` }),
           el('div', { className: 'history-order-table', text: `Table ${o.table_number}` }),
+          el('div', {
+            className: 'history-order-payment',
+            style: 'font-size: 0.78rem; color: #475569; margin-top: 2px;',
+            text: paySummary,
+          }),
         ]),
         el('div', { className: 'history-col history-col-status' }, [
           el('span', { className: `badge ${statusClass}`, text: o.status }),
         ]),
         el('div', { className: 'history-col history-col-items' }, [
-          el('div', { text: `${totalQty} item${totalQty === 1 ? '' : 's'}` }),
-          el('div', { className: 'history-items-summary', text: o.items.map((it) => `${it.qty}× ${it.name_snapshot}`).join(', ') }),
+          el('div', { style: 'font-weight: 600; margin-bottom: 2px;', text: `${totalQty} item${totalQty === 1 ? '' : 's'}` }),
+          ...itemNodes,
         ]),
         el('div', { className: 'history-col history-col-total', text: Number(o.total).toFixed(2) }),
       ]);
@@ -1013,7 +1068,6 @@ function wireHistory() {
     };
   }
 
-  // Default: today
   const s = ymd(today);
   setDates(s, s);
   loadHistory(s, s);
@@ -1027,6 +1081,23 @@ async function refreshSettings() {
     $('setting-restaurant-name').value = s.restaurant_name || '';
     $('setting-currency').value = s.currency || '';
     $('setting-default-language').value = s.default_language || '';
+
+    const demoCb = $('setting-demo-payment');
+    if (demoCb) demoCb.checked = s.demo_payment_enabled === '1';
+
+    const enabledSet = new Set(
+      String(s.enabled_payment_methods || 'mmqr,kpay,wavepay,ayapay,counter')
+        .split(',')
+        .map((x) => x.trim().toLowerCase())
+        .filter(Boolean)
+    );
+    document.querySelectorAll('.pay-method-cb').forEach((cb) => {
+      cb.checked = enabledSet.has(cb.value.toLowerCase());
+    });
+
+    const footerInput = $('setting-receipt-footer');
+    if (footerInput) footerInput.value = s.receipt_footer || '';
+
     const brand = $('brand-name');
     if (brand && s.restaurant_name) brand.textContent = s.restaurant_name;
   } catch (e) {
@@ -1038,11 +1109,20 @@ async function saveSettings() {
   const msg = $('settings-message');
   msg.textContent = '';
   msg.style.color = '#888';
+
+  const selectedMethods = Array.from(document.querySelectorAll('.pay-method-cb'))
+    .filter((cb) => cb.checked)
+    .map((cb) => cb.value);
+
   const payload = {
     restaurant_name: $('setting-restaurant-name').value.trim(),
     currency: $('setting-currency').value.trim(),
     default_language: $('setting-default-language').value.trim(),
+    demo_payment_enabled: $('setting-demo-payment')?.checked ? '1' : '0',
+    enabled_payment_methods: selectedMethods.length > 0 ? selectedMethods.join(',') : 'counter',
+    receipt_footer: $('setting-receipt-footer')?.value.trim() || '',
   };
+
   try {
     await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
     msg.textContent = 'Settings saved.';
