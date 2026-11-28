@@ -131,14 +131,22 @@ function buildOverallReceiptCanvas(orders) {
   const cardW = width - pad * 2;
   const cardH = height - pad * 2;
   ctx.fillStyle = '#ffffff';
-  drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
+  if (typeof drawRoundedRect === 'function') {
+    drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
+  } else {
+    ctx.rect(pad, pad, cardW, cardH);
+  }
   ctx.fill();
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
   ctx.stroke();
 
   ctx.fillStyle = '#0a58ca';
-  drawRoundedRect(ctx, pad, pad, cardW, 92, 16);
+  if (typeof drawRoundedRect === 'function') {
+    drawRoundedRect(ctx, pad, pad, cardW, 92, 16);
+  } else {
+    ctx.rect(pad, pad, cardW, 92);
+  }
   ctx.fill();
   ctx.fillRect(pad, pad + 60, cardW, 32);
 
@@ -157,7 +165,11 @@ function buildOverallReceiptCanvas(orders) {
 
   let y = pad + 118;
   ctx.fillStyle = '#f8fafc';
-  drawRoundedRect(ctx, pad + 20, y - 16, cardW - 40, 52, 10);
+  if (typeof drawRoundedRect === 'function') {
+    drawRoundedRect(ctx, pad + 20, y - 16, cardW - 40, 52, 10);
+  } else {
+    ctx.rect(pad + 20, y - 16, cardW - 40, 52);
+  }
   ctx.fill();
 
   ctx.fillStyle = '#64748b';
@@ -174,7 +186,7 @@ function buildOverallReceiptCanvas(orders) {
   y += 58;
 
   for (const o of orders) {
-    const payText = resolveOrderPaymentText(o);
+    const payText = typeof resolveOrderPaymentText === 'function' ? resolveOrderPaymentText(o) : '';
     const orderMeta = payText
       ? `Order #${o.id} • ${String(o.status || '').toUpperCase()} • ${payText}`
       : `Order #${o.id} • ${String(o.status || '').toUpperCase()}`;
@@ -262,11 +274,11 @@ function openOverallReceiptModal(orders) {
 
   const canvas = buildOverallReceiptCanvas(orders);
   const dataUrl = canvas.toDataURL('image/png');
-
   const closeModal = () => backdrop.remove();
 
   const backdrop = el('div', {
     className: 'receipt-modal-backdrop',
+    style: 'display: flex;',
     onclick: (e) => {
       if (e.target === backdrop) closeModal();
     },
@@ -375,39 +387,38 @@ function renderOrderCard(order, token) {
 }
 
 function render(orders, token) {
-  // Subscribe to live updates for these orders
-  if (orders.length > 0) {
-    connectStatusSocket(new Set(orders.map((o) => o.id)));
-  }
-
   const root = $('root');
   root.replaceChildren();
+  root.classList.add('orders-wrap');
 
-  if (orders.length === 0) {
+  if (!Array.isArray(orders) || orders.length === 0) {
     root.appendChild(el('div', {
       className: 'card',
       style: 'text-align:center; color:#888; padding: 2rem 1rem;',
       text: t('status.no_orders'),
     }));
-  } else {
-    const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
-    root.appendChild(el('div', { className: 'overall-slip-bar' }, [
-      el('span', { className: 'overall-slip-summary', text: `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} • Total: ${formatPrice(grandTotal)}` }),
-]));
-    root.appendChild(el('div', { className: 'overall-slip-bar' }, [
-      el('span', { className: 'overall-slip-summary', text: `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} • Total: ${formatPrice(grandTotal)}` }),
-      el('button', { type: 'button', className: 'receipt-btn', text: 'View Receipt', onclick: () => openOverallReceiptModal(orders) }),
-    ]));
-    const grid = el('div', { className: 'orders-grid' });
-    for (const o of orders) grid.appendChild(renderOrderCard(o, token));
-    root.appendChild(grid);
+    return;
   }
 
-  root.appendChild(el('button', {
-    className: 'order-more',
-    text: t('customer.order_more'),
-    onclick: () => { window.location.href = `/t/${token}`; },
-  }));
+  const grid = el('div', { className: 'orders-grid' });
+  for (const o of orders) grid.appendChild(renderOrderCard(o, token));
+  root.appendChild(grid);
+
+  const orderMoreHref = `/t/${encodeURIComponent(token)}`;
+  const floatingActions = [
+    el('button', {
+      type: 'button',
+      className: 'receipt-btn',
+      text: 'View Receipt',
+      onclick: () => openOverallReceiptModal(orders),
+    }),
+    el('a', {
+      className: 'floating-order-more-btn',
+      href: orderMoreHref,
+      text: '+ Order More',
+    }),
+  ];
+  root.appendChild(el('div', { className: 'floating-orders-bar' }, floatingActions));
 }
 
 let lastSnapshot = '';

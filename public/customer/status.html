@@ -235,6 +235,50 @@
     padding: 0.85rem 1.15rem 1.05rem;
     border-top: 1px solid #f1f5f9;
   }
+
+  .orders-wrap {
+    padding-bottom: 5.25rem;
+  }
+  .floating-orders-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+  }
+  .floating-order-more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #0f172a;
+    color: #fff;
+    text-decoration: none;
+    border: none;
+    border-radius: 999px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .floating-order-more-btn:hover {
+    background: #1e293b;
+  }
+  .floating-orders-bar .receipt-btn {
+    border-radius: 999px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -247,6 +291,6 @@
   </main>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="/customer/status.js?v=17"></script>
+  <script type="module" src="/customer/status.js?v=21"></script>
 </body>
 </html>
