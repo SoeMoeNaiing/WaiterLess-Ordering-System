@@ -522,6 +522,6 @@ async function boot() {
   }
 }
 
+await initI18n();
+updateSoundButton();
 boot();
-
-initI18n();

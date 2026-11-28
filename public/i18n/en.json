@@ -301,5 +301,7 @@
   "print.table_count": "{count} tables",
   "print.scan_to_order": "Scan to order",
   "print.qr_alt": "QR for {table}",
-  "print.error_prefix": "Error: {msg}"
+  "print.error_prefix": "Error: {msg}",
+  "admin.no_items_today": "No items sold yet today.",
+  "admin.dashboard_load_failed": "Failed to load dashboard."
 }

@@ -751,8 +751,8 @@ async function refreshDashboard() {
 
     const updated = $('dash-updated');
     if (updated) {
-      const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      updated.textContent = t('admin.updated_at', { time: t });
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      updated.textContent = t('admin.updated_at', { time: timeStr });
     }
 
     const root = $('dash-top');
@@ -766,7 +766,7 @@ async function refreshDashboard() {
       use.setAttribute('href', '/shared/icons.svg#utensils');
       icon.appendChild(use);
 
-      const p = el('p', { className: 'muted', text: 'No items sold yet today.' });
+      const p = el('p', { className: 'muted', text: t('admin.no_items_today') });
       root.appendChild(icon);
       root.appendChild(p);
       return;
@@ -781,7 +781,11 @@ async function refreshDashboard() {
       ]));
     });
   } catch (e) {
-    if (e.message !== 'unauthorized') console.warn('dashboard failed', e);
+    if (e.message !== 'unauthorized') {
+  console.warn('dashboard failed', e);
+  const root = $('dash-top');
+  if (root) root.replaceChildren(el('p', { className: 'muted', text: e.message || t('admin.dashboard_load_failed') }));
+}
   }
 }
 

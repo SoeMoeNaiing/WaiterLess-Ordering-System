@@ -301,5 +301,7 @@
   "print.table_count": "စားပွဲ {count} ခု",
   "print.scan_to_order": "မှာယူရန် စကန်ဖတ်ပါ",
   "print.qr_alt": "{table} အတွက် QR ကုဒ်",
-  "print.error_prefix": "အမှား: {msg}"
+  "print.error_prefix": "အမှား: {msg}",
+  "admin.no_items_today": "ယနေ့ ရောင်းချရသည့် ပစ္စည်း မရှိသေးပါ။",
+  "admin.dashboard_load_failed": "ဒက်ရှ်ဘုတ် အချက်အလက်များ ခေါ်ယူ၍ မရပါ။"
 }

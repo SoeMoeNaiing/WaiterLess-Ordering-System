@@ -29,7 +29,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: "Noto Sans Myanmar", "Padauk", system-ui, -apple-system, "Segoe UI", sans-serif;
       color: var(--text);
       background: var(--bg);
     }
@@ -430,6 +430,9 @@
       cursor: pointer;
     }
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet" />
 </head>
 <body>
 
@@ -459,7 +462,7 @@
         <button type="button" class="filter-btn active" data-filter="all"><span data-i18n="kitchen.filter_all">All</span> <span class="filter-count" id="cnt-all">0</span></button>
         <button type="button" class="filter-btn" data-filter="placed"><span data-i18n="kitchen.filter_placed">Placed</span> <span class="filter-count" id="cnt-placed">0</span></button>
         <button type="button" class="filter-btn" data-filter="preparing"><span data-i18n="kitchen.filter_preparing">Preparing</span> <span class="filter-count" id="cnt-preparing">0</span></button>
-        <button type="button" class="filter-btn" data-filter="ready"><span data-i18n="kitchen.filter_ready">Ready</span> <span class="filter-count" id="cnt-ready">0</span></button>
+        <!-- <button type="button" class="filter-btn" data-filter="ready"><span data-i18n="kitchen.filter_ready">Ready</span> <span class="filter-count" id="cnt-ready">0</span></button> -->
       </div>
     </div>
 
