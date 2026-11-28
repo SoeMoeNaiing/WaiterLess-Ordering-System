@@ -5,10 +5,11 @@ const io = window.io;
 
 const $ = (id) => document.getElementById(id);
 
-const TAB_ORDER = ['dashboard', 'tables', 'menu', 'live', 'orders', 'settings'];
+const TAB_ORDER = ['dashboard', 'tables', 'sessions', 'menu', 'live', 'orders', 'settings'];
 const PAGE_TITLES = {
   dashboard: 'admin.tab_dashboard',
   tables:    'admin.tab_tables',
+  sessions:  'admin.tab_sessions',
   menu:      'admin.tab_menu',
   live:      'admin.tab_live',
   orders:    'admin.tab_orders',
@@ -184,14 +185,11 @@ function renderTable(tbl) {
     text: tbl.is_active ? 'Active' : 'Inactive',
   });
 
-  const orderBadge = tbl.active_orders_count > 0
-    ? el('span', { className: 'badge badge-busy', text: `${tbl.active_orders_count} active` })
-    : el('span', { className: 'badge badge-idle', text: 'Idle' });
 
   const titleBlock = el('div', { className: 'table-card-title' }, [
     el('div', { className: 'table-number' }, [tbl.table_number]),
     tbl.label ? el('div', { className: 'table-label', text: tbl.label }) : null,
-    el('div', { className: 'table-badges' }, [activeBadge, orderBadge]),
+    el('div', { className: 'table-badges' }, [activeBadge]),
   ]);
 
   const head = el('div', { className: 'table-card-head' }, [checkbox, titleBlock]);
@@ -273,36 +271,104 @@ function renderTable(tbl) {
     document.createTextNode(tbl.is_active ? 'Deactivate' : 'Reactivate'),
   ]);
 
-  const clearBtn = el('button', {
-    className: 'btn btn-full',
-    onclick: async () => {
-      if (!confirm(`Clear session for ${tbl.table_number}? Customer will no longer see previous orders.`)) return;
-      try {
-        const res = await api(`/api/admin/tables/${tbl.id}/clear-session`, { method: 'POST' });
-        toast(`Cleared ${res.cleared} order(s) for ${tbl.table_number}`, 'success');
-        await refresh();
-        await refreshLive();
-      } catch (e) {
-        if (e.message === 'unauthorized') return;
-        if (e.message.includes('not found')) {
-          toast('Table no longer exists — refreshing list', 'warn');
-          await refresh();
-        } else {
-          toast(e.message, 'error');
-        }
-      }
-    },
-  }, [
-    document.createTextNode('Clear session'),
-  ]);
 
   const actions = el('div', { className: 'table-actions' }, [
-    renameBtn, regenBtn, toggleBtn, clearBtn,
+    renameBtn, regenBtn, toggleBtn,
   ]);
 
   return el('div', {
     className: `table-card${isSelected ? ' is-selected' : ''}${!tbl.is_active ? ' is-inactive' : ''}`,
   }, [head, qrWrap, token, actions]);
+}
+
+
+// ---------- Table sessions & usage (separate from QR codes) ----------
+
+function getSessionUsageState(tbl) {
+  if (!tbl.is_active) {
+    return { cls: 'badge-inactive', label: t('admin.session_inactive') };
+  }
+  if ((tbl.active_orders_count || 0) > 0 || (tbl.open_orders_count || 0) > 0) {
+    return { cls: 'badge-busy', label: t('admin.session_in_use') };
+  }
+  if (tbl.last_activity_at) {
+    return { cls: 'badge-active', label: t('admin.session_active') };
+  }
+  return { cls: 'badge-idle', label: t('admin.session_available') };
+}
+
+function formatLastActivity(ts) {
+  if (!ts) return t('admin.session_no_activity');
+  const d = new Date(String(ts).replace(' ', 'T') + (String(ts).includes('Z') ? '' : 'Z'));
+  if (Number.isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString();
+}
+
+async function refreshSessions() {
+  const root = $('sessions-list');
+  if (!root) return;
+  try {
+    const tables = await api('/api/admin/tables');
+    root.replaceChildren();
+
+    if (!Array.isArray(tables) || tables.length === 0) {
+      root.appendChild(el('p', { className: 'muted', text: 'No tables yet.' }));
+      return;
+    }
+
+    for (const tbl of tables) {
+      const state = getSessionUsageState(tbl);
+      const hasSession = Boolean(tbl.last_activity_at) || (tbl.active_orders_count || 0) > 0 || (tbl.open_orders_count || 0) > 0;
+
+      const clearSessionBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-full',
+        disabled: !hasSession,
+        onclick: async () => {
+          const confirmMsg = t('admin.session_clear_confirm').replace('{table}', tbl.table_number);
+          if (!confirm(confirmMsg)) return;
+          try {
+            const res = await api(`/api/admin/tables/${tbl.id}/clear-session`, { method: 'POST' });
+            const doneMsg = t('admin.session_cleared')
+              .replace('{table}', tbl.table_number)
+              .replace('{count}', String(res.cleared ?? 0));
+            toast(doneMsg, 'success');
+            await Promise.all([refreshSessions(), refresh(), refreshLive(), refreshDashboard()]);
+          } catch (e) {
+            if (e.message === 'unauthorized') return;
+            toast(e.message, 'error');
+          }
+        },
+      }, [document.createTextNode(t('admin.clear_session'))]);
+
+      const card = el('div', { className: `table-card${!tbl.is_active ? ' is-inactive' : ''}` }, [
+        el('div', { className: 'table-card-head' }, [
+          el('div', { className: 'table-card-title' }, [
+            el('div', { className: 'table-number' }, [tbl.table_number]),
+            tbl.label ? el('div', { className: 'table-label', text: tbl.label }) : null,
+            el('div', { className: 'table-badges' }, [
+              el('span', { className: `badge ${state.cls}`, text: state.label }),
+              el('span', {
+                text: `${t('admin.session_active_orders')}: ${tbl.active_orders_count || 0}`,
+              }),
+            ]),
+          ]),
+        ]),
+        el('div', {
+          className: 'muted',
+          style: 'font-size: var(--text-xs); margin: var(--space-2) 0 var(--space-3);',
+          text: `${t('admin.session_last_activity')}: ${formatLastActivity(tbl.last_activity_at)}`,
+        }),
+        el('div', { className: 'table-actions' }, [clearSessionBtn]),
+      ]);
+
+      root.appendChild(card);
+    }
+  } catch (e) {
+    if (e.message !== 'unauthorized') {
+      root.replaceChildren(el('p', { className: 'error', text: e.message }));
+    }
+  }
 }
 
 function getSelectedTableIds() {
@@ -1273,6 +1339,7 @@ function showTab(name) {
   if (name === 'live') refreshLive();
   else if (name === 'dashboard') refreshDashboard();
   else if (name === 'tables') refresh();
+  else if (name === 'sessions') refreshSessions();
   else if (name === 'menu') { refreshCategories(); refreshMenuItems(); }
   else if (name === 'settings') refreshSettings();
 }
@@ -1423,6 +1490,7 @@ function showAdminLiveToast(msg) {
     refreshLive();
     refreshDashboard();
     refreshLiveBadgeOnly();
+      refreshSessions();
   });
 
   adminSocket.on('order:updated', (payload) => {
@@ -1430,7 +1498,13 @@ function showAdminLiveToast(msg) {
     refreshLive();
     refreshDashboard();
     refreshLiveBadgeOnly();
+      refreshSessions();
   });
+    adminSocket.on('table:activity', (payload) => {
+      console.log('[admin socket] table:activity', payload?.tableId);
+      refreshSessions();
+    });
+
 
   adminSocket.on('session:cleared', (payload) => {
     console.log('[admin socket] session:cleared', payload?.tableId);
@@ -1456,6 +1530,7 @@ function showAdminLiveToast(msg) {
     refreshLive();
     refreshDashboard();
     refreshLiveBadgeOnly();
+      refreshSessions();
   });
 }
 

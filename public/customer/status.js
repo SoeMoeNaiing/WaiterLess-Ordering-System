@@ -449,7 +449,12 @@ async function refresh() {
     const data = await res.json();
     $('table-label').textContent = `${t('customer.table')} ${data.table.table_number}`;
 
-    const sig = data.orders.map((o) => `${o.id}:${o.status}:${o.updated_at}`).join('|');
+    const orderIds = (data.orders || []).map((o) => Number(o.id)).filter((id) => Number.isInteger(id) && id > 0);
+    connectStatusSocket(orderIds);
+
+    const sig = data.orders
+      .map((o) => `${o.id}:${o.status}:${o.payment_status || ''}:${o.payment_method || ''}:${o.updated_at || ''}`)
+      .join('|');
     if (sig !== lastSnapshot) {
       render(data.orders, parsed.token);
       lastSnapshot = sig;
@@ -471,25 +476,25 @@ function connectStatusSocket(orderIds) {
     return;
   }
 
-  // Reconnect if we have a new set of orders to watch
-    if (statusSocket) {
   const nextIds = new Set(orderIds);
-  for (const prevId of [...watchedOrderIds]) {
-    if (!nextIds.has(prevId)) {
-      statusSocket.emit('unwatch:order', { orderId: prevId });
-      watchedOrderIds.delete(prevId);
-    }
-  }
-  for (const id of nextIds) {
-    if (!watchedOrderIds.has(id)) {
-      statusSocket.emit('watch:order', { orderId: id });
-      watchedOrderIds.add(id);
-    }
-  }
-  return;
-}
 
-if (statusSocket) return;
+  if (statusSocket) {
+    for (const prevId of [...watchedOrderIds]) {
+      if (!nextIds.has(prevId)) {
+        statusSocket.emit('unwatch:order', { orderId: prevId });
+        watchedOrderIds.delete(prevId);
+      }
+    }
+    for (const id of nextIds) {
+      if (!watchedOrderIds.has(id)) {
+        statusSocket.emit('watch:order', { orderId: id });
+        watchedOrderIds.add(id);
+      }
+    }
+    return;
+  }
+
+  watchedOrderIds = new Set(nextIds);
 
   statusSocket = io({
     path: '/socket.io/',
@@ -499,9 +504,8 @@ if (statusSocket) return;
 
   statusSocket.on('connect', () => {
     console.log('[status socket] connected');
-    for (const id of orderIds) {
+    for (const id of watchedOrderIds) {
       statusSocket.emit('watch:order', { orderId: id });
-      watchedOrderIds.add(id);
     }
   });
 
@@ -525,7 +529,7 @@ async function boot() {
   applyTranslations();
   await loadCurrency();
 
-  refresh();
+  await refresh();
   setInterval(refresh, 30000); // 30s safety net — socket is primary
 }
 

@@ -48,13 +48,14 @@
       <nav>
         <button class="tab" data-tab="dashboard"><svg class="tab-icon"><use href="/shared/icons.svg#home"/></svg><span class="tab-key">1</span> <span data-i18n="admin.tab_dashboard">Dashboard</span></button>
         <button class="tab" data-tab="tables"><svg class="tab-icon"><use href="/shared/icons.svg#grid"/></svg><span class="tab-key">2</span> <span data-i18n="admin.tab_tables">Tables</span></button>
-        <button class="tab" data-tab="menu"><svg class="tab-icon"><use href="/shared/icons.svg#utensils"/></svg><span class="tab-key">3</span> <span data-i18n="admin.tab_menu">Menu</span></button>
-        <button class="tab" data-tab="live"><svg class="tab-icon"><use href="/shared/icons.svg#list"/></svg><span class="tab-key">4</span> <span data-i18n="admin.tab_live">Live orders</span> <span class="tab-badge" id="live-badge" style="display:none;">0</span></button>
-        <button class="tab" data-tab="orders"><svg class="tab-icon"><use href="/shared/icons.svg#clock"/></svg><span class="tab-key">5</span> <span data-i18n="admin.tab_orders">Order history</span></button>
-        <button class="tab" data-tab="settings"><svg class="tab-icon"><use href="/shared/icons.svg#settings"/></svg><span class="tab-key">6</span> <span data-i18n="admin.tab_settings">Settings</span></button>
+        <button class="tab" data-tab="sessions"><svg class="tab-icon"><use href="/shared/icons.svg#clock"/></svg><span class="tab-key">3</span> <span data-i18n="admin.tab_sessions">Table sessions</span></button>
+        <button class="tab" data-tab="menu"><svg class="tab-icon"><use href="/shared/icons.svg#utensils"/></svg><span class="tab-key">4</span> <span data-i18n="admin.tab_menu">Menu</span></button>
+        <button class="tab" data-tab="live"><svg class="tab-icon"><use href="/shared/icons.svg#list"/></svg><span class="tab-key">5</span> <span data-i18n="admin.tab_live">Live orders</span> <span class="tab-badge" id="live-badge" style="display:none;">0</span></button>
+        <button class="tab" data-tab="orders"><svg class="tab-icon"><use href="/shared/icons.svg#clock"/></svg><span class="tab-key">6</span> <span data-i18n="admin.tab_orders">Order history</span></button>
+        <button class="tab" data-tab="settings"><svg class="tab-icon"><use href="/shared/icons.svg#settings"/></svg><span class="tab-key">7</span> <span data-i18n="admin.tab_settings">Settings</span></button>
       </nav>
       <div class="sidebar-hint">
-        <kbd>1</kbd>–<kbd>6</kbd> tabs · <kbd>R</kbd> refresh · <kbd>?</kbd> help
+        <kbd>1</kbd>–<kbd>7</kbd> tabs · <kbd>R</kbd> refresh · <kbd>?</kbd> help
       </div>
     </aside>
 
@@ -160,6 +161,24 @@
           </div>
         </div>
 
+      </section>
+
+      <section class="panel" data-panel="sessions">
+        <div class="card">
+          <div class="card-head-row">
+            <div>
+              <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.sessions_title">Table sessions &amp; usage</h2>
+              <p class="muted" style="margin: 0; font-size: var(--text-xs);" data-i18n="admin.sessions_hint">See which tables are in use or scanned, and clear a session when guests leave.</p>
+            </div>
+            <button id="sessions-refresh" type="button" class="btn btn-sm">
+              <svg class="icon icon-sm"><use href="/shared/icons.svg#refresh"/></svg>
+              <span data-i18n="admin.refresh">Refresh</span>
+            </button>
+          </div>
+          <div id="sessions-list" class="tables-grid" style="margin-top: var(--space-4);">
+            <p class="muted">loading…</p>
+          </div>
+        </div>
       </section>
 
       <section class="panel" data-panel="menu">
@@ -418,10 +437,11 @@
       <table class="shortcut-table">
         <tr><td><kbd>1</kbd></td><td>Dashboard</td></tr>
         <tr><td><kbd>2</kbd></td><td>Tables</td></tr>
-        <tr><td><kbd>3</kbd></td><td>Menu</td></tr>
-        <tr><td><kbd>4</kbd></td><td>Live orders</td></tr>
-        <tr><td><kbd>5</kbd></td><td>Order history</td></tr>
-        <tr><td><kbd>6</kbd></td><td>Settings</td></tr>
+        <tr><td><kbd>3</kbd></td><td>Table sessions</td></tr>
+        <tr><td><kbd>4</kbd></td><td>Menu</td></tr>
+        <tr><td><kbd>5</kbd></td><td>Live orders</td></tr>
+        <tr><td><kbd>6</kbd></td><td>Order history</td></tr>
+        <tr><td><kbd>7</kbd></td><td>Settings</td></tr>
         <tr><td><kbd>R</kbd></td><td>Refresh current tab</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Close modal</td></tr>
         <tr><td><kbd>?</kbd></td><td>Show help</td></tr>

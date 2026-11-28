@@ -159,5 +159,17 @@
   "admin.method_cash": "Cash",
   "admin.method_mmqr": "MMQR",
   "admin.pending_payment": "Pending Payment",
-  "admin.method_ayapay": "AYA Pay"
+  "admin.method_ayapay": "AYA Pay",
+  "admin.tab_sessions": "Table sessions",
+  "admin.sessions_title": "Table sessions & usage",
+  "admin.sessions_hint": "See which tables are in use or scanned, and clear a session when guests leave.",
+  "admin.session_in_use": "In Use",
+  "admin.session_active": "Active",
+  "admin.session_available": "Available",
+  "admin.session_inactive": "Inactive",
+  "admin.session_last_activity": "Last activity",
+  "admin.session_no_activity": "No recent activity",
+  "admin.session_active_orders": "Active orders",
+  "admin.session_clear_confirm": "Clear session for {table}? Previous session orders will no longer appear to customers.",
+  "admin.session_cleared": "Cleared session for {table} ({count} order(s))"
 }

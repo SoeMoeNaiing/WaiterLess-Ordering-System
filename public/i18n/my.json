@@ -159,5 +159,17 @@
   "admin.method_cash": "ငွေသား",
   "admin.method_mmqr": "MMQR",
   "admin.pending_payment": "ငွေပေးချေရန် စောင့်ဆဲ",
-  "admin.method_ayapay": "AYA Pay"
+  "admin.method_ayapay": "AYA Pay",
+  "admin.tab_sessions": "စားပွဲ အသုံးပြုမှု (Sessions)",
+  "admin.sessions_title": "စားပွဲ အသုံးပြုနေမှုနှင့် Session စီမံခန့်ခွဲမှု",
+  "admin.sessions_hint": "မည်သည့်စားပွဲကို အသုံးပြုနေသည် သို့မဟုတ် QR စကန်ဖတ်ထားသည်ကို ကြည့်ပြီး ဧည့်သည်ထွက်သွားချိန် Session ရှင်းလင်းပါ။",
+  "admin.session_in_use": "အသုံးပြုနေဆဲ",
+  "admin.session_active": "စကန်ဖတ်ထားဆဲ",
+  "admin.session_available": "အားလပ်သည်",
+  "admin.session_inactive": "ပိတ်ထားသည်",
+  "admin.session_last_activity": "နောက်ဆုံး လှုပ်ရှားမှု",
+  "admin.session_no_activity": "လှုပ်ရှားမှု မရှိသေးပါ",
+  "admin.session_active_orders": "လက်ရှိ အော်ဒါများ",
+  "admin.session_clear_confirm": "{table} ၏ Session ကို ရှင်းလင်းမည်လား။ ယခင် Session အော်ဒါများကို ဖောက်သည်ဘက်တွင် မပြတော့ပါ။",
+  "admin.session_cleared": "{table} ၏ Session ကို ရှင်းလင်းပြီးပါပြီ (အော်ဒါ {count} ခု)"
 }

@@ -205,6 +205,19 @@ export function customerRouter({ db, orderRateLimit }) {
     if (error === 'inactive') return res.status(410).json({ error: 'table inactive' });
     if (error) return res.status(400).json({ error: 'token is required' });
 
+    if (!table.last_activity_at) {
+      db.prepare('UPDATE tables SET last_activity_at = CURRENT_TIMESTAMP WHERE id = ?').run(table.id);
+      table.last_activity_at = new Date().toISOString();
+      const io = getIO();
+      if (io) {
+        io.to('admin').emit('table:activity', {
+          tableId: table.id,
+          tableNumber: table.table_number,
+          lastActivityAt: table.last_activity_at,
+        });
+      }
+    }
+
     const categories = db.prepare(
       'SELECT id, name FROM categories WHERE is_active = 1 ORDER BY sort_order, name'
     ).all();

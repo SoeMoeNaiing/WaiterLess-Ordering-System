@@ -68,7 +68,19 @@ export function adminTablesRouter({ db }) {
     ).all();
     const byTable = Object.fromEntries(counts.map((c) => [c.table_id, c.n]));
 
-    res.json(rows.map((t) => ({ ...t, active_orders_count: byTable[t.id] || 0 })));
+    const openCounts = db.prepare(
+      `SELECT table_id, COUNT(*) AS n
+         FROM orders
+        WHERE session_ended_at IS NULL
+        GROUP BY table_id`
+    ).all();
+    const openByTable = Object.fromEntries(openCounts.map((c) => [c.table_id, c.n]));
+
+    res.json(rows.map((t) => ({
+      ...t,
+      active_orders_count: byTable[t.id] || 0,
+      open_orders_count: openByTable[t.id] || 0,
+    })));
   });
 
   router.put('/:id', (req, res) => {
