@@ -928,84 +928,85 @@ async function loadHistory(from, to) {
     }
 
     const header = el('div', { className: 'history-header' }, [
-      el('div', { className: 'history-col history-col-date', text: 'Date' }),
-      el('div', { className: 'history-col history-col-order', text: 'Order & Payment' }),
-      el('div', { className: 'history-col history-col-status', text: 'Status' }),
-      el('div', { className: 'history-col history-col-items', text: 'Items & Notes' }),
-      el('div', { className: 'history-col history-col-total', text: 'Total' }),
-    ]);
-    root.appendChild(header);
+  el('div', { className: 'history-col history-col-order', text: 'Order & Payment' }),
+  el('div', { className: 'history-col history-col-status', text: 'Status & Date' }),
+  el('div', { className: 'history-col history-col-items', text: 'Items & Notes' }),
+  el('div', { className: 'history-col history-col-total', text: 'Total' }),
+]);
+root.appendChild(header);
 
-    for (const o of data.orders) {
-      const dt = new Date(String(o.created_at || '').replace(' ', 'T') + 'Z');
-      const dateStr = isNaN(dt.getTime()) ? String(o.created_at || '') : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      const timeStr = isNaN(dt.getTime()) ? '' : dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+for (const o of data.orders) {
+  const dt = new Date(String(o.created_at || '').replace(' ', 'T') + 'Z');
+  const dateStr = isNaN(dt.getTime()) ? String(o.created_at || '') : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const timeStr = isNaN(dt.getTime()) ? '' : dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const whenStr = [dateStr, timeStr].filter(Boolean).join(' · ');
 
-      const statusClass =
-        o.status === 'served'    ? 'badge-active' :
-        o.status === 'cancelled' ? 'badge-inactive' :
-        o.status === 'preparing' || o.status === 'ready' ? 'badge-busy' :
-        'badge-idle';
+  const statusClass =
+    o.status === 'served'    ? 'badge-active' :
+    o.status === 'cancelled' ? 'badge-inactive' :
+    o.status === 'preparing' || o.status === 'ready' ? 'badge-busy' :
+    'badge-idle';
 
-      const payBadgeClass = o.payment_status === 'paid' ? 'badge-active' : 'badge-idle';
-      const items = Array.isArray(o.items) ? o.items : [];
-      const totalQty = items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
-      const paySummary = formatPaymentSummary(o);
+  const payBadgeClass = o.payment_status === 'paid' ? 'badge-active' : 'badge-idle';
+  const items = Array.isArray(o.items) ? o.items : [];
+  const totalQty = items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+  const paySummary = formatPaymentSummary(o);
 
-      const itemNodes = [];
-      for (const it of items) {
-        const unitPrice = Number(it.price_snapshot || 0);
-        const lineTotal = (unitPrice * (Number(it.qty) || 1)).toFixed(2);
-        const optList = Array.isArray(it.options) && it.options.length > 0
-          ? it.options.map((opt) => (opt.group_name_snapshot ? `${opt.group_name_snapshot}: ${opt.choice_name_snapshot}` : opt.choice_name_snapshot)).join(' · ')
-          : '';
+  const itemNodes = [];
+  for (const it of items) {
+    const unitPrice = Number(it.price_snapshot || 0);
+    const lineTotal = (unitPrice * (Number(it.qty) || 1)).toFixed(2);
+    const optList = Array.isArray(it.options) && it.options.length > 0
+      ? it.options.map((opt) => (opt.group_name_snapshot ? `${opt.group_name_snapshot}: ${opt.choice_name_snapshot}` : opt.choice_name_snapshot)).join(' · ')
+      : '';
 
-        const detailParts = [`${it.qty}× ${it.name_snapshot} (${lineTotal})`];
-        if (optList) detailParts.push(`[${optList}]`);
-        if (it.notes) detailParts.push(`Note: "${it.notes}"`);
-
-        itemNodes.push(el('div', {
-          className: 'history-item-detail',
-          text: detailParts.join(' — '),
-        }));
-      }
-
-      if (o.notes) {
-        itemNodes.push(el('div', {
-          className: 'history-order-note',
-          text: `Order note: "${o.notes}"`,
-        }));
-      }
-
-      if (o.paid_at) {
-        itemNodes.push(el('div', {
-          className: 'history-paid-at',
-          text: `Paid at: ${o.paid_at}`,
-        }));
-      }
-
-      const row = el('div', { className: 'history-row' }, [
-        el('div', { className: 'history-col history-col-date' }, [
-          el('div', { className: 'history-date-main', text: dateStr }),
-          el('div', { className: 'history-date-sub', text: timeStr }),
-        ]),
-        el('div', { className: 'history-col history-col-order' }, [
-          el('div', { className: 'history-order-id', text: `#${o.id} · Table ${o.table_number}` }),
-          el('div', { className: 'history-order-payment' }, [
-            el('span', { className: `badge ${payBadgeClass}`, text: paySummary }),
-          ]),
-        ]),
-        el('div', { className: 'history-col history-col-status' }, [
-          el('span', { className: `badge ${statusClass}`, text: o.status }),
-        ]),
-        el('div', { className: 'history-col history-col-items' }, [
-          el('div', { className: 'history-items-count', text: `${totalQty} item${totalQty === 1 ? '' : 's'}` }),
-          ...itemNodes,
-        ]),
-        el('div', { className: 'history-col history-col-total', text: Number(o.total).toFixed(2) }),
-      ]);
-      root.appendChild(row);
+    const itemChildren = [
+      el('span', { className: 'history-item-main', text: `${it.qty}× ${it.name_snapshot}` }),
+      el('span', { className: 'history-item-price', text: ` ${lineTotal}` }),
+    ];
+    if (optList) {
+      itemChildren.push(el('div', { className: 'history-item-meta', text: optList }));
     }
+    if (it.notes) {
+      itemChildren.push(el('div', { className: 'history-item-meta', text: `Note: ${it.notes}` }));
+    }
+
+    itemNodes.push(el('div', { className: 'history-item-detail' }, itemChildren));
+  }
+
+  if (o.notes) {
+    itemNodes.push(el('div', {
+      className: 'history-order-note',
+      text: `Order note: ${o.notes}`,
+    }));
+  }
+
+  if (o.paid_at) {
+    itemNodes.push(el('div', {
+      className: 'history-paid-at',
+      text: `Paid: ${o.paid_at}`,
+    }));
+  }
+
+  const row = el('div', { className: 'history-row' }, [
+    el('div', { className: 'history-col history-col-order' }, [
+      el('div', { className: 'history-order-id', text: `#${o.id} · Table ${o.table_number}` }),
+      el('div', { className: 'history-order-payment' }, [
+        el('span', { className: `badge ${payBadgeClass}`, text: paySummary }),
+      ]),
+    ]),
+    el('div', { className: 'history-col history-col-status' }, [
+      el('span', { className: `badge ${statusClass}`, text: o.status }),
+      el('div', { className: 'history-date-sub', text: whenStr }),
+    ]),
+    el('div', { className: 'history-col history-col-items' }, [
+      el('div', { className: 'history-items-count', text: `${totalQty} item${totalQty === 1 ? '' : 's'}` }),
+      ...itemNodes,
+    ]),
+    el('div', { className: 'history-col history-col-total', text: Number(o.total).toFixed(2) }),
+  ]);
+  root.appendChild(row);
+}
   } catch (e) {
     if (e.message === 'unauthorized') return;
     msg.textContent = 'error: ' + e.message;
@@ -1075,31 +1076,75 @@ function wireHistory() {
 
 // ---------- Settings ----------
 
+let lastLoadedSettings = null;
+
+function applySettingsToForm(s) {
+  lastLoadedSettings = {
+    restaurant_name: s.restaurant_name || 'My Restaurant',
+    currency: s.currency || 'MMK',
+    default_language: s.default_language || 'en',
+    demo_payment_enabled: s.demo_payment_enabled === '1' ? '1' : '0',
+    enabled_payment_methods: s.enabled_payment_methods || 'mmqr,kpay,wavepay,ayapay,counter',
+    receipt_footer: s.receipt_footer || '',
+  };
+
+  const nameEl = $('setting-restaurant-name');
+  const currEl = $('setting-currency');
+  const langEl = $('setting-default-language');
+  const demoCb = $('setting-demo-payment');
+  const footerInput = $('setting-receipt-footer');
+
+  if (nameEl) nameEl.value = lastLoadedSettings.restaurant_name;
+  if (currEl) currEl.value = lastLoadedSettings.currency;
+  if (langEl) {
+    const val = lastLoadedSettings.default_language;
+    if (!Array.from(langEl.options).some((opt) => opt.value === val)) {
+      langEl.appendChild(el('option', { value: val, text: val }));
+    }
+    langEl.value = val;
+  }
+  if (demoCb) demoCb.checked = lastLoadedSettings.demo_payment_enabled === '1';
+
+  const enabledSet = new Set(
+    String(lastLoadedSettings.enabled_payment_methods)
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  document.querySelectorAll('.pay-method-cb').forEach((cb) => {
+    cb.checked = enabledSet.has(cb.value.toLowerCase());
+  });
+
+  if (footerInput) footerInput.value = lastLoadedSettings.receipt_footer;
+
+  const brand = $('brand-name');
+  if (brand) brand.textContent = lastLoadedSettings.restaurant_name;
+
+  updateSettingsPreview();
+}
+
+function updateSettingsPreview() {
+  const preview = $('settings-preview');
+  if (!preview) return;
+  const name = ($('setting-restaurant-name')?.value || '').trim() || 'My Restaurant';
+  const currency = ($('setting-currency')?.value || '').trim() || 'MMK';
+  const lang = $('setting-default-language')?.value || 'en';
+  const demoOn = Boolean($('setting-demo-payment')?.checked);
+  const methods = Array.from(document.querySelectorAll('.pay-method-cb'))
+    .filter((cb) => cb.checked)
+    .map((cb) => cb.value.toUpperCase());
+  const footer = ($('setting-receipt-footer')?.value || '').trim();
+
+  preview.textContent =
+    `${name} · ${currency} · Lang: ${lang} · Checkout pay: ${demoOn ? 'Required' : 'Optional'} · ` +
+    `Methods: ${methods.length ? methods.join(', ') : 'None'}` +
+    (footer ? ` · Footer: "${footer}"` : '');
+}
+
 async function refreshSettings() {
   try {
     const s = await api('/api/admin/settings');
-    $('setting-restaurant-name').value = s.restaurant_name || '';
-    $('setting-currency').value = s.currency || '';
-    $('setting-default-language').value = s.default_language || '';
-
-    const demoCb = $('setting-demo-payment');
-    if (demoCb) demoCb.checked = s.demo_payment_enabled === '1';
-
-    const enabledSet = new Set(
-      String(s.enabled_payment_methods || 'mmqr,kpay,wavepay,ayapay,counter')
-        .split(',')
-        .map((x) => x.trim().toLowerCase())
-        .filter(Boolean)
-    );
-    document.querySelectorAll('.pay-method-cb').forEach((cb) => {
-      cb.checked = enabledSet.has(cb.value.toLowerCase());
-    });
-
-    const footerInput = $('setting-receipt-footer');
-    if (footerInput) footerInput.value = s.receipt_footer || '';
-
-    const brand = $('brand-name');
-    if (brand && s.restaurant_name) brand.textContent = s.restaurant_name;
+    applySettingsToForm(s);
   } catch (e) {
     if (e.message !== 'unauthorized') console.warn('settings load failed', e);
   }
@@ -1110,26 +1155,34 @@ async function saveSettings() {
   msg.textContent = '';
   msg.style.color = '#888';
 
+  const demoEnabled = Boolean($('setting-demo-payment')?.checked);
   const selectedMethods = Array.from(document.querySelectorAll('.pay-method-cb'))
     .filter((cb) => cb.checked)
     .map((cb) => cb.value);
 
+  if (demoEnabled && selectedMethods.length === 0) {
+    const errText = 'Select at least one payment method when checkout payment is required.';
+    msg.textContent = errText;
+    msg.style.color = '#b02a37';
+    toast(errText, 'error');
+    return;
+  }
+
   const payload = {
-    restaurant_name: $('setting-restaurant-name').value.trim(),
-    currency: $('setting-currency').value.trim(),
-    default_language: $('setting-default-language').value.trim(),
-    demo_payment_enabled: $('setting-demo-payment')?.checked ? '1' : '0',
-    enabled_payment_methods: selectedMethods.length > 0 ? selectedMethods.join(',') : 'counter',
-    receipt_footer: $('setting-receipt-footer')?.value.trim() || '',
+    restaurant_name: ($('setting-restaurant-name')?.value || '').trim(),
+    currency: ($('setting-currency')?.value || '').trim(),
+    default_language: ($('setting-default-language')?.value || '').trim(),
+    demo_payment_enabled: demoEnabled ? '1' : '0',
+    enabled_payment_methods: selectedMethods.join(','),
+    receipt_footer: ($('setting-receipt-footer')?.value || '').trim(),
   };
 
   try {
-    await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+    const saved = await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+    applySettingsToForm(saved);
     msg.textContent = 'Settings saved.';
     msg.style.color = '#155724';
     toast('Settings saved', 'success');
-    const brand = $('brand-name');
-    if (brand) brand.textContent = payload.restaurant_name || 'Restaurant';
   } catch (e) {
     if (e.message === 'unauthorized') return;
     msg.textContent = e.message;
@@ -1137,6 +1190,28 @@ async function saveSettings() {
     toast(e.message, 'error');
   }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  $('reset-settings')?.addEventListener('click', () => {
+    if (lastLoadedSettings) {
+      applySettingsToForm(lastLoadedSettings);
+      const msg = $('settings-message');
+      if (msg) {
+        msg.textContent = 'Reset to saved settings.';
+        msg.style.color = '#888';
+      }
+    }
+  });
+
+  ['setting-restaurant-name', 'setting-currency', 'setting-default-language', 'setting-demo-payment', 'setting-receipt-footer'].forEach((id) => {
+    $(id)?.addEventListener('input', updateSettingsPreview);
+    $(id)?.addEventListener('change', updateSettingsPreview);
+  });
+
+  document.querySelectorAll('.pay-method-cb').forEach((cb) => {
+    cb.addEventListener('change', updateSettingsPreview);
+  });
+});
 
 // ---------- Security ----------
 

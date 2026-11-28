@@ -287,61 +287,76 @@
 
         <div class="settings-grid">
 
-          <div class="card">
-            <div class="card-head-row">
-              <h2 class="card-title" style="margin: 0;">Restaurant settings</h2>
-            </div>
-            <p class="muted" style="margin: 0 0 var(--space-4); font-size: var(--text-sm);">
-              These appear on the customer menu and receipts.
-            </p>
+            <div class="card">
+          <div class="card-head-row">
+            <h2 class="card-title" style="margin: 0;">Restaurant settings</h2>
+          </div>
+          <p class="muted" style="margin: 0 0 var(--space-4); font-size: var(--text-sm);">
+            Synced with public menu, checkout, and receipt settings.
+          </p>
 
+          <div class="settings-subsection">
+            <h3 class="settings-subtitle">General &amp; Localization</h3>
             <div class="settings-field">
-              <label class="settings-label">Restaurant name</label>
+              <label class="settings-label" for="setting-restaurant-name">Restaurant name</label>
               <input id="setting-restaurant-name" type="text" class="input" placeholder="e.g. My Restaurant" />
             </div>
 
             <div class="settings-field-row">
               <div class="settings-field">
-                <label class="settings-label">Currency</label>
+                <label class="settings-label" for="setting-currency">Currency</label>
                 <input id="setting-currency" type="text" class="input" placeholder="e.g. MMK" />
               </div>
               <div class="settings-field">
-                <label class="settings-label">Default language</label>
-                <input id="setting-default-language" type="text" class="input" placeholder="en / my" />
+                <label class="settings-label" for="setting-default-language">Default language</label>
+                <select id="setting-default-language" class="input">
+                  <option value="en">English (en)</option>
+                  <option value="my">Myanmar (my)</option>
+                </select>
               </div>
             </div>
+          </div>
 
-              <hr class="settings-divider" />
+          <hr class="settings-divider" />
 
-            <div class="settings-subsection">
-          <h3 class="settings-subtitle">Checkout &amp; Receipts</h3>
-          <label class="settings-field settings-toggle-row">
-            <input id="setting-demo-payment" type="checkbox" />
-            <span>Require checkout payment before sending order to kitchen</span>
-          </label>
-          <div class="settings-field">
-            <label class="settings-label">Payment methods</label>
-            <div class="settings-chip-group">
-              <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="mmqr" /> MMQR</label>
-              <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="kpay" /> KBZPay</label>
-              <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="wavepay" /> Wave Pay</label>
-              <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="ayapay" /> AYA Pay</label>
-              <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="counter" /> Counter Pay</label>
+          <div class="settings-subsection">
+            <h3 class="settings-subtitle">Checkout &amp; Payment</h3>
+            <label class="settings-field settings-toggle-row">
+              <input id="setting-demo-payment" type="checkbox" />
+              <span>Require checkout payment before sending order to kitchen</span>
+            </label>
+            <div class="settings-field">
+              <label class="settings-label">Payment methods</label>
+              <div class="settings-chip-group">
+                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="mmqr" /> MMQR</label>
+                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="kpay" /> KBZPay</label>
+                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="wavepay" /> Wave Pay</label>
+                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="ayapay" /> AYA Pay</label>
+                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="counter" /> Counter Pay</label>
+              </div>
             </div>
           </div>
-          <div class="settings-field">
-            <label class="settings-label">Receipt footer</label>
-            <input id="setting-receipt-footer" type="text" class="input" placeholder="e.g. Thank you for dining with us!" />
+
+          <hr class="settings-divider" />
+
+          <div class="settings-subsection">
+            <h3 class="settings-subtitle">Receipt &amp; Live Summary</h3>
+            <div class="settings-field">
+              <label class="settings-label" for="setting-receipt-footer">Receipt footer</label>
+              <input id="setting-receipt-footer" type="text" class="input" placeholder="e.g. Thank you for dining with us!" />
+            </div>
+            <div id="settings-preview" class="muted" style="font-size: var(--text-xs); line-height: 1.5;"></div>
+          </div>
+
+          <div class="settings-actions">
+            <span id="settings-message" class="settings-message"></span>
+            <button id="reset-settings" type="button" class="btn">Reset</button>
+            <button id="save-settings" type="button" class="btn btn-primary">
+              <svg class="icon icon-sm"><use href="/shared/icons.svg#check"/></svg>
+              Save
+            </button>
           </div>
         </div>
-            <div class="settings-actions">
-              <span id="settings-message" class="settings-message"></span>
-              <button id="save-settings" class="btn btn-primary">
-                <svg class="icon icon-sm"><use href="/shared/icons.svg#check"/></svg>
-                Save
-              </button>
-            </div>
-          </div>
 
           <div class="card">
             <div class="card-head-row">
