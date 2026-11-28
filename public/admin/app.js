@@ -882,7 +882,12 @@ function formatPaymentSummary(o) {
     ayapay: 'AYA Pay',
     counter: 'Counter Pay',
   };
-  const statusText = o.payment_status === 'paid' ? 'Paid' : (o.payment_status || 'Unpaid');
+  const statusText =
+    o.payment_status === 'paid'
+      ? 'Paid'
+      : o.payment_status === 'pending_payment'
+        ? 'Pending Payment'
+        : (o.payment_status || 'Pending Payment');
   const methodText = o.payment_method
     ? (methodLabels[o.payment_method] || String(o.payment_method).toUpperCase())
     : '';
@@ -926,7 +931,7 @@ async function loadHistory(from, to) {
       el('div', { className: 'history-col history-col-date', text: 'Date' }),
       el('div', { className: 'history-col history-col-order', text: 'Order & Payment' }),
       el('div', { className: 'history-col history-col-status', text: 'Status' }),
-      el('div', { className: 'history-col history-col-items', text: 'Items & Details' }),
+      el('div', { className: 'history-col history-col-items', text: 'Items & Notes' }),
       el('div', { className: 'history-col history-col-total', text: 'Total' }),
     ]);
     root.appendChild(header);
@@ -942,6 +947,7 @@ async function loadHistory(from, to) {
         o.status === 'preparing' || o.status === 'ready' ? 'badge-busy' :
         'badge-idle';
 
+      const payBadgeClass = o.payment_status === 'paid' ? 'badge-active' : 'badge-idle';
       const items = Array.isArray(o.items) ? o.items : [];
       const totalQty = items.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
       const paySummary = formatPaymentSummary(o);
@@ -960,7 +966,6 @@ async function loadHistory(from, to) {
 
         itemNodes.push(el('div', {
           className: 'history-item-detail',
-          style: 'font-size: 0.85rem; line-height: 1.35;',
           text: detailParts.join(' — '),
         }));
       }
@@ -968,7 +973,6 @@ async function loadHistory(from, to) {
       if (o.notes) {
         itemNodes.push(el('div', {
           className: 'history-order-note',
-          style: 'font-size: 0.82rem; color: #b45309; margin-top: 2px;',
           text: `Order note: "${o.notes}"`,
         }));
       }
@@ -976,7 +980,6 @@ async function loadHistory(from, to) {
       if (o.paid_at) {
         itemNodes.push(el('div', {
           className: 'history-paid-at',
-          style: 'font-size: 0.78rem; color: #64748b;',
           text: `Paid at: ${o.paid_at}`,
         }));
       }
@@ -987,19 +990,16 @@ async function loadHistory(from, to) {
           el('div', { className: 'history-date-sub', text: timeStr }),
         ]),
         el('div', { className: 'history-col history-col-order' }, [
-          el('div', { className: 'history-order-id', text: `#${o.id}` }),
-          el('div', { className: 'history-order-table', text: `Table ${o.table_number}` }),
-          el('div', {
-            className: 'history-order-payment',
-            style: 'font-size: 0.78rem; color: #475569; margin-top: 2px;',
-            text: paySummary,
-          }),
+          el('div', { className: 'history-order-id', text: `#${o.id} · Table ${o.table_number}` }),
+          el('div', { className: 'history-order-payment' }, [
+            el('span', { className: `badge ${payBadgeClass}`, text: paySummary }),
+          ]),
         ]),
         el('div', { className: 'history-col history-col-status' }, [
           el('span', { className: `badge ${statusClass}`, text: o.status }),
         ]),
         el('div', { className: 'history-col history-col-items' }, [
-          el('div', { style: 'font-weight: 600; margin-bottom: 2px;', text: `${totalQty} item${totalQty === 1 ? '' : 's'}` }),
+          el('div', { className: 'history-items-count', text: `${totalQty} item${totalQty === 1 ? '' : 's'}` }),
           ...itemNodes,
         ]),
         el('div', { className: 'history-col history-col-total', text: Number(o.total).toFixed(2) }),
