@@ -53,6 +53,7 @@ const setKey = (key, val) => {
 };
 setKey('LAN_IP', ip);
 setKey('LAN_PREFIX', prefix);
+    setKey('PUBLIC_BASE_URL', `http://${ip}:${process.env.PORT || 3000}`);
 writeFileSync(envPath, lines.filter((l, i, arr) => l !== '' || i < arr.length - 1).join('\n') + '\n', 'utf8');
 } catch (err) {
 console.warn('[env] could not sync LAN_IP:', err.message);

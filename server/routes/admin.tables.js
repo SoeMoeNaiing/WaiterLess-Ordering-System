@@ -191,7 +191,7 @@ export function adminTablesRouter({ db }) {
     if (!row) return res.status(404).json({ error: 'table not found' });
 
     const size = Math.min(Math.max(Number(req.query.size) || 400, 128), 1024);
-    const base = process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`;
+    const base = `${req.protocol}://${req.get('host')}` || process.env.PUBLIC_BASE_URL;
     const target = `${base}/t/${row.qr_token}`;
 
     try {
