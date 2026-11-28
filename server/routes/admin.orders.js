@@ -67,6 +67,7 @@ export function adminOrdersRouter({ db }) {
 
     const orders = db.prepare(
       `SELECT o.id, o.status, o.total, o.notes, o.created_at,
+              o.payment_status, o.payment_method, o.payment_ref, o.paid_at,
               t.table_number
          FROM orders o
          JOIN tables t ON t.id = o.table_id
