@@ -31,16 +31,23 @@ async function loadLang(code) {
 
 const reportedMissing = new Set();
 
-export function t(key) {
-  if (key in currentDict) return currentDict[key];
-  if (key in fallbackDict) return fallbackDict[key];
+export function t(key, vars = null) {
+let raw = key;
+if (key in currentDict) {
+raw = currentDict[key];
+} else if (key in fallbackDict) {
+raw = fallbackDict[key];
+} else if (!reportedMissing.has(key)) {
+reportedMissing.add(key);
+console.warn(`[i18n] missing key: ${key} (lang=${currentLang})`);
+}
 
-  // Log each missing key once per session so it's visible in DevTools
-  if (!reportedMissing.has(key)) {
-    reportedMissing.add(key);
-    console.warn(`[i18n] missing key: ${key} (lang=${currentLang})`);
-  }
-  return key;
+if (vars && typeof raw === 'string') {
+for (const [k, v] of Object.entries(vars)) {
+  raw = raw.replaceAll(`{${k}}`, String(v));
+}
+}
+return raw;
 }
 
 export function getLang() {

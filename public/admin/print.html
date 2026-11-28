@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Print QR codes</title>
+  <title data-i18n="print.page_title">Print QR codes</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 1rem; color: #000; }
@@ -27,28 +27,31 @@
 </head>
 <body>
   <div class="toolbar">
-    <h1 id="print-title">QR codes</h1>
-    <button onclick="window.print()">Print</button>
-    <a href="/admin/#tables" style="color:#0a58ca;">← Back</a>
+    <h1 id="print-title" data-i18n="print.heading">QR codes</h1>
+    <button onclick="window.print()" data-i18n="print.btn">Print</button>
+    <a href="/admin/#tables" style="color:#0a58ca;" data-i18n="print.back">← Back</a>
     <span class="muted" id="count"></span>
   </div>
 
-  <div class="grid" id="grid"><p>Loading…</p></div>
+  <div class="grid" id="grid"><p data-i18n="print.loading">Loading…</p></div>
 
-  <script>
+  <script type="module">
+    import { t, initI18n } from '/i18n/i18n.js';
+    await initI18n();
+
     async function boot() {
       const grid = document.getElementById('grid');
       const idsParam = new URLSearchParams(location.search).get('ids');
       const selectedIds = idsParam ? new Set(idsParam.split(',').map((s) => Number(s))) : null;
       if (selectedIds) {
         const title = document.getElementById('print-title');
-        if (title) title.textContent = 'QR codes — selected';
+        if (title) title.textContent = t('print.heading_selected');
       }
 
       try {
         const res = await fetch('/api/admin/tables');
         if (res.status === 401) {
-          grid.innerHTML = '<p>Please log in to the admin panel first, then come back to this page.</p>';
+          grid.innerHTML = `<p>${escapeHtml(t('print.login_required'))}</p>`;
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -58,12 +61,12 @@
           tables = tables.filter((t) => Boolean(t.is_active));
 
         if (tables.length === 0) {
-          grid.innerHTML = '<p>No tables to print.</p>';
+          grid.innerHTML = `<p>${escapeHtml(t('print.no_tables'))}</p>`;
           return;
         }
 
         document.getElementById('count').textContent =
-          `${tables.length} table${tables.length === 1 ? '' : 's'}`;
+          t('print.table_count', { count: tables.length });
 
         grid.innerHTML = '';
         for (const t of tables) {
@@ -73,14 +76,14 @@
           card.innerHTML = `
             <div class="table-name">${escapeHtml(t.table_number)}</div>
             ${t.label ? `<div class="table-label">${escapeHtml(t.label)}</div>` : ''}
-            <img src="/api/admin/tables/${t.id}/qr.png?size=400&v=${encodeURIComponent(t.qr_token)}" alt="QR for ${escapeHtml(t.table_number)}" />
-            <div class="callout">Scan to order</div>
+            <img src="/api/admin/tables/${t.id}/qr.png?size=400&v=${encodeURIComponent(t.qr_token)}" alt="${escapeHtml(t('print.qr_alt', { table: t.table_number }))}" />
+            <div class="callout">${escapeHtml(t('print.scan_to_order'))}</div>
             <div class="hint">${escapeHtml(url)}</div>
           `;
           grid.appendChild(card);
         }
       } catch (e) {
-        grid.innerHTML = `<p>Error: ${escapeHtml(e.message)}</p>`;
+        grid.innerHTML = `<p>${escapeHtml(t('print.error_prefix', { msg: e.message }))}</p>`;
       }
     }
 

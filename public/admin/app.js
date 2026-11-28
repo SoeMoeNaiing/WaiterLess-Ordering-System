@@ -98,7 +98,7 @@ function showApp() {
 async function login() {
   const pin = $('pin-input').value.trim();
   $('pin-error').textContent = '';
-  if (!pin) { $('pin-error').textContent = 'Enter a PIN.'; return; }
+  if (!pin) { $('pin-error').textContent = t('admin.pin_required'); return; }
 
   const res = await fetch('/api/admin/auth/login', {
     method: 'POST',
@@ -226,13 +226,13 @@ function renderTable(tbl) {
       }
     },
   }, [
-    document.createTextNode('Rename'),
+    document.createTextNode(t('admin.btn_rename')),
   ]);
 
   const regenBtn = el('button', {
     className: 'btn',
     onclick: async () => {
-      if (!confirm(`Regenerate QR for ${tbl.table_number}? The old QR code will stop working.`)) return;
+      if (!confirm(t('admin.qr_regen_confirm', { table: tbl.table_number }))) return;
       try {
         await api(`/api/admin/tables/${tbl.id}/regenerate-token`, { method: 'POST' });
         toast('QR regenerated', 'success');
@@ -248,13 +248,13 @@ function renderTable(tbl) {
       }
     },
   }, [
-    document.createTextNode('Regen'),
+    document.createTextNode(t('admin.btn_regen')),
   ]);
 
   const toggleBtn = el('button', {
     className: `btn ${tbl.is_active ? 'btn-danger' : ''}`,
     onclick: async () => {
-      if (tbl.is_active && !confirm(`Deactivate ${tbl.table_number}?`)) return;
+      if (tbl.is_active && !confirm(t('admin.table_deactivate_confirm', { table: tbl.table_number }))) return;
       try {
         await api(`/api/admin/tables/${tbl.id}`, {
           method: 'PUT',
@@ -268,7 +268,7 @@ function renderTable(tbl) {
       }
     },
   }, [
-    document.createTextNode(tbl.is_active ? 'Deactivate' : 'Reactivate'),
+    document.createTextNode(tbl.is_active ? t('admin.btn_deactivate') : t('admin.btn_reactivate')),
   ]);
 
 
@@ -312,7 +312,7 @@ async function refreshSessions() {
     root.replaceChildren();
 
     if (!Array.isArray(tables) || tables.length === 0) {
-      root.appendChild(el('p', { className: 'muted', text: 'No tables yet.' }));
+      root.appendChild(el('p', { className: 'muted', text: t('admin.no_tables_yet') }));
       return;
     }
 
@@ -325,13 +325,11 @@ async function refreshSessions() {
         className: 'btn btn-full',
         disabled: !hasSession,
         onclick: async () => {
-          const confirmMsg = t('admin.session_clear_confirm').replace('{table}', tbl.table_number);
+          const confirmMsg = t('admin.session_clear_confirm', { table: tbl.table_number });
           if (!confirm(confirmMsg)) return;
           try {
             const res = await api(`/api/admin/tables/${tbl.id}/clear-session`, { method: 'POST' });
-            const doneMsg = t('admin.session_cleared')
-              .replace('{table}', tbl.table_number)
-              .replace('{count}', String(res.cleared ?? 0));
+            const doneMsg = t('admin.session_cleared', { table: tbl.table_number, count: String(res.cleared ?? 0) });
             toast(doneMsg, 'success');
             await Promise.all([refreshSessions(), refresh(), refreshLive(), refreshDashboard()]);
           } catch (e) {
@@ -385,7 +383,7 @@ function updatePrintSelectedButton() {
     btn.style.display = 'none';
   } else {
     btn.style.display = 'inline-flex';
-    if (label) label.textContent = `Print selected (${ids.length})`;
+    if (label) label.textContent = t('admin.print_selected', { count: ids.length });
   }
 }
 
@@ -394,7 +392,7 @@ $('add-table').onclick = async () => {
   const label = $('new-table-label').value.trim();
   $('add-error').textContent = '';
 
-  if (!table_number) { $('add-error').textContent = 'Table number is required.'; return; }
+  if (!table_number) { $('add-error').textContent = t('admin.table_number_required'); return; }
   try {
     await api('/api/admin/tables', {
       method: 'POST',
@@ -469,12 +467,12 @@ function renderCategory(c) {
         toast(e.message, 'error');
       }
     },
-  }, [makeIcon('check'), document.createTextNode('Save')]);
+  }, [makeIcon('check'), document.createTextNode(t('admin.btn_save'))]);
 
   const delBtn = el('button', {
     className: 'btn btn-sm btn-danger',
     onclick: async () => {
-      if (!confirm(`Delete "${c.name}"? Items will become uncategorized.`)) return;
+      if (!confirm(t('admin.category_delete_confirm', { name: c.name }))) return;
       try {
         await api(`/api/admin/categories/${c.id}`, { method: 'DELETE' });
         toast('Category deleted', 'success');
@@ -484,7 +482,7 @@ function renderCategory(c) {
         toast(e.message, 'error');
       }
     },
-  }, [makeIcon('trash'), document.createTextNode('Delete')]);
+  }, [makeIcon('trash'), document.createTextNode(t('admin.btn_delete'))]);
 
   return el('div', { className: 'category-row' }, [
     name,
@@ -498,7 +496,7 @@ $('add-category').onclick = async () => {
   const sort_order = Number($('new-category-order').value) || 0;
   $('add-category-error').textContent = '';
 
-  if (!name) { $('add-category-error').textContent = 'Name is required.'; return; }
+  if (!name) { $('add-category-error').textContent = t('admin.name_required'); return; }
   try {
     await api('/api/admin/categories', {
       method: 'POST',
@@ -628,12 +626,12 @@ function renderMenuItem(item, cats) {
   const uploadBtn = el('button', {
     className: 'btn btn-sm',
     onclick: () => upload.click(),
-  }, [makeIcon('image'), document.createTextNode('Image')]);
+  }, [makeIcon('image'), document.createTextNode(t('admin.btn_image'))]);
 
   const customizeBtn = el('button', {
     className: 'btn btn-sm',
     onclick: () => openOptionsModal(item.id, item.name),
-  }, [makeIcon('settings'), document.createTextNode('Customize')]);
+  }, [makeIcon('settings'), document.createTextNode(t('admin.btn_customize'))]);
 
   const saveBtn = el('button', {
     className: 'btn btn-sm',
@@ -653,7 +651,7 @@ function renderMenuItem(item, cats) {
         if (e.message !== 'unauthorized') toast(e.message, 'error');
       }
     },
-  }, [makeIcon('check'), document.createTextNode('Save')]);
+  }, [makeIcon('check'), document.createTextNode(t('admin.btn_save'))]);
 
   const availBtn = el('button', {
     className: 'btn btn-sm',
@@ -671,13 +669,13 @@ function renderMenuItem(item, cats) {
     },
   }, [
     makeIcon(item.is_available ? 'x-circle' : 'check-circle'),
-    document.createTextNode(item.is_available ? 'Unavailable' : 'Available'),
+    document.createTextNode(item.is_available ? t('admin.btn_unavailable') : t('admin.btn_available')),
   ]);
 
   const delBtn = el('button', {
     className: 'btn btn-sm btn-danger',
     onclick: async () => {
-      if (!confirm(`Delete "${item.name}"? Order history will keep the price.`)) return;
+      if (!confirm(t('admin.item_delete_confirm', { name: item.name }))) return;
       try {
         await api(`/api/admin/menu-items/${item.id}`, { method: 'DELETE' });
         toast('Item deleted', 'success');
@@ -686,7 +684,7 @@ function renderMenuItem(item, cats) {
         if (e.message !== 'unauthorized') toast(e.message, 'error');
       }
     },
-  }, [makeIcon('trash'), document.createTextNode('Delete')]);
+  }, [makeIcon('trash'), document.createTextNode(t('admin.btn_delete'))]);
 
   const actions = el('div', { className: 'menu-item-actions' }, [
     uploadBtn, customizeBtn, saveBtn, availBtn, delBtn,
@@ -704,9 +702,9 @@ $('add-item').onclick = async () => {
   const file = fileInput.files[0];
   $('add-item-error').textContent = '';
 
-  if (!name) { $('add-item-error').textContent = 'Name is required.'; return; }
+  if (!name) { $('add-item-error').textContent = t('admin.name_required'); return; }
   if (!priceStr || !Number.isFinite(price) || price < 0) {
-    $('add-item-error').textContent = 'Price must be a non-negative number.'; return;
+    $('add-item-error').textContent = t('admin.price_invalid'); return;
   }
 
   try {
@@ -754,7 +752,7 @@ async function refreshDashboard() {
     const updated = $('dash-updated');
     if (updated) {
       const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      updated.textContent = `Updated at ${t}`;
+      updated.textContent = t('admin.updated_at', { time: t });
     }
 
     const root = $('dash-top');
@@ -867,13 +865,13 @@ async function refreshLive() {
         actions.appendChild(el('button', {
           className: 'btn btn-sm btn-primary',
           onclick: (e) => { e.stopPropagation(); confirmOrder(o.id); },
-        }, [makeIcon('check'), document.createTextNode('Confirm')]));
+        }, [makeIcon('check'), document.createTextNode(t('admin.btn_confirm'))]));
       }
       if (o.status === 'preparing' || o.status === 'ready') {
         actions.appendChild(el('button', {
           className: 'btn btn-sm btn-primary',
           onclick: (e) => { e.stopPropagation(); serveOrder(o.id); },
-        }, [makeIcon('check-circle'), document.createTextNode('Serve')]));
+        }, [makeIcon('check-circle'), document.createTextNode(t('admin.btn_serve'))]));
       }
       actions.appendChild(el('button', {
         className: 'btn btn-sm btn-danger',
@@ -893,7 +891,7 @@ async function refreshLive() {
     }
   } catch (e) {
     if (e.message !== 'unauthorized') {
-      root.replaceChildren(el('p', { className: 'error', text: 'Error: ' + e.message }));
+      root.replaceChildren(el('p', { className: 'error', text: t('admin.error_prefix', { msg: e.message }) }));
     }
   }
 }
@@ -901,10 +899,10 @@ async function refreshLive() {
 async function confirmOrder(id) {
   const o = liveOrdersCache.find((x) => x.id === id);
   if (!o) return;
-  if (o.status !== 'placed') { toast(`Order #${id} is already ${o.status}`, 'warn'); return; }
+  if (o.status !== 'placed') { toast(t('admin.order_already_status', { id, status: o.status }), 'warn'); return; }
   try {
     await api(`/api/kitchen/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'preparing' }) });
-    toast(`Order #${id} confirmed`, 'success');
+    toast(t('admin.order_confirmed', { id }), 'success');
     await refreshLive();
     refreshDashboard();
   } catch (e) { if (e.message !== 'unauthorized') toast(e.message, 'error'); }
@@ -913,10 +911,10 @@ async function confirmOrder(id) {
 async function serveOrder(id) {
   const o = liveOrdersCache.find((x) => x.id === id);
   if (!o) return;
-  if (o.status !== 'preparing' && o.status !== 'ready') { toast(`Order #${id} cannot be served (${o.status})`, 'warn'); return; }
+  if (o.status !== 'preparing' && o.status !== 'ready') { toast(t('admin.order_cannot_serve', { id, status: o.status }), 'warn'); return; }
   try {
     await api(`/api/kitchen/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'served' }) });
-    toast(`Order #${id} served`, 'success');
+    toast(t('admin.order_served', { id }), 'success');
     await refreshLive();
     refreshDashboard();
   } catch (e) { if (e.message !== 'unauthorized') toast(e.message, 'error'); }
@@ -925,10 +923,10 @@ async function serveOrder(id) {
 async function rejectOrder(id) {
   const o = liveOrdersCache.find((x) => x.id === id);
   if (!o) return;
-  if (!confirm(`Reject order #${id}?`)) return;
+  if (!confirm(t('admin.order_reject_confirm', { id }))) return;
   try {
     await api(`/api/kitchen/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'cancelled' }) });
-    toast(`Order #${id} rejected`, 'warn');
+    toast(t('admin.order_rejected', { id }), 'warn');
     await refreshLive();
     refreshDashboard();
   } catch (e) { if (e.message !== 'unauthorized') toast(e.message, 'error'); }
@@ -973,7 +971,7 @@ async function loadHistory(from, to) {
   const root = $('hist-list');
   if (!msg || !root) return;
 
-  msg.textContent = 'Loading…';
+  msg.textContent = t('admin.loading');
   root.replaceChildren();
 
   const params = new URLSearchParams();
@@ -1080,7 +1078,7 @@ for (const o of data.orders) {
 }
   } catch (e) {
     if (e.message === 'unauthorized') return;
-    msg.textContent = 'error: ' + e.message;
+    msg.textContent = t('admin.lowercase_error', { msg: e.message });
   }
 }
 
@@ -1267,7 +1265,7 @@ async function saveSettings() {
   try {
     const saved = await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
     applySettingsToForm(saved);
-    msg.textContent = 'Settings saved.';
+    msg.textContent = t('admin.settings_saved');
     msg.style.color = '#155724';
     toast('Settings saved', 'success');
   } catch (e) {
@@ -1284,7 +1282,7 @@ document.addEventListener('DOMContentLoaded', () => {
       applySettingsToForm(lastLoadedSettings);
       const msg = $('settings-message');
       if (msg) {
-        msg.textContent = 'Reset to saved settings.';
+        msg.textContent = t('admin.settings_reset');
         msg.style.color = '#888';
       }
     }
@@ -1313,7 +1311,7 @@ async function changePin(target) {
     $('current-pin').value = '';
     $('new-admin-pin').value = '';
     $('new-kitchen-pin').value = '';
-    msg.textContent = `${target} PIN changed.`;
+    msg.textContent = t('admin.pin_changed', { target });
     msg.style.color = '#155724';
     toast(`${target} PIN changed`, 'success');
   } catch (e) {
@@ -1384,17 +1382,17 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') { e.preventDefault(); moveLiveSelection(-1); return; }
     if (e.key === 'c' || e.key === 'C' || e.key === 'Enter') {
       e.preventDefault();
-      if (selectedLiveOrderId) confirmOrder(selectedLiveOrderId); else toast('No order selected', 'warn');
+      if (selectedLiveOrderId) confirmOrder(selectedLiveOrderId); else toast(t('admin.no_order_selected'), 'warn');
       return;
     }
     if (e.key === 's' || e.key === 'S') {
       e.preventDefault();
-      if (selectedLiveOrderId) serveOrder(selectedLiveOrderId); else toast('No order selected', 'warn');
+      if (selectedLiveOrderId) serveOrder(selectedLiveOrderId); else toast(t('admin.no_order_selected'), 'warn');
       return;
     }
     if (e.key === 'x' || e.key === 'X') {
       e.preventDefault();
-      if (selectedLiveOrderId) rejectOrder(selectedLiveOrderId); else toast('No order selected', 'warn');
+      if (selectedLiveOrderId) rejectOrder(selectedLiveOrderId); else toast(t('admin.no_order_selected'), 'warn');
       return;
     }
   }
@@ -1415,12 +1413,12 @@ function updateAdminLiveDot(state) {
   dot.classList.remove('live', 'polling');
   if (state === 'live') {
     dot.classList.add('live');
-    dot.title = 'Live (instant updates)';
+    dot.title = t('admin.live_status_live');
   } else if (state === 'polling') {
     dot.classList.add('polling');
-    dot.title = 'Polling fallback (socket disconnected)';
+    dot.title = t('admin.live_status_polling');
   } else {
-    dot.title = 'Connecting…';
+    dot.title = t('admin.live_status_connecting');
   }
 }
 
@@ -1698,7 +1696,7 @@ function renderOptionsModal() {
 
   if (nameEl) {
     nameEl.replaceChildren();
-    nameEl.appendChild(document.createTextNode('Customizing: '));
+    nameEl.appendChild(document.createTextNode(t('admin.customizing_item')));
     const strong = document.createElement('strong');
     strong.textContent = currentModalItemName || '—';
     nameEl.appendChild(strong);
@@ -1728,7 +1726,7 @@ function renderOptionsModal() {
       });
       renderOptionsModal();
     },
-  }, [makeIcon('plus'), document.createTextNode('Add group')]);
+  }, [makeIcon('plus'), document.createTextNode(t('admin.btn_add_group'))]);
   body.appendChild(addGroupBtn);
 }
 
@@ -1745,7 +1743,7 @@ function renderGroupRow(group, gi) {
     className: 'option-group-remove',
     title: 'Remove group',
     onclick: () => {
-      if (!confirm(`Remove group "${group.name || 'unnamed'}"?`)) return;
+      if (!confirm(t('admin.group_remove_confirm', { name: group.name || 'unnamed' }))) return;
       draftOptions.splice(gi, 1);
       renderOptionsModal();
     },
@@ -1772,8 +1770,8 @@ function renderGroupRow(group, gi) {
   });
 
   const flags = el('div', { className: 'option-group-flags' }, [
-    el('label', {}, [requiredCheck, document.createTextNode('Required')]),
-    el('label', {}, [singleCheck, document.createTextNode('Single choice')]),
+    el('label', {}, [requiredCheck, document.createTextNode(t('admin.option_required'))]),
+    el('label', {}, [singleCheck, document.createTextNode(t('admin.option_single_choice'))]),
   ]);
 
   const choicesContainer = el('div', { className: 'option-choices' });
@@ -1787,7 +1785,7 @@ function renderGroupRow(group, gi) {
       draftOptions[gi].choices.push({ name: '', is_default: false });
       renderOptionsModal();
     },
-  }, [makeIcon('plus'), document.createTextNode('Add choice')]);
+  }, [makeIcon('plus'), document.createTextNode(t('admin.btn_add_choice'))]);
 
   return el('div', { className: 'option-group-card' }, [
     el('div', { className: 'option-group-head' }, [nameInput, removeGroupBtn]),
@@ -1835,7 +1833,7 @@ function renderChoiceRow(group, gi, choice, ci) {
     nameInput,
     el('label', { className: 'option-choice-default' }, [
       defaultInput,
-      document.createTextNode('Default'),
+      document.createTextNode(t('admin.option_default')),
     ]),
     removeBtn,
   ]);
@@ -1945,7 +1943,7 @@ $('live-refresh')?.addEventListener('click', () => refreshLive());
         if (typeof toast === 'function') {
           toast('Kitchen URL copied', 'success');
         } else {
-          kCopy.textContent = 'Copied!';
+          kCopy.textContent = t('admin.btn_copied');
           setTimeout(() => { kCopy.textContent = 'Copy'; }, 1500);
         }
       } catch (err) {

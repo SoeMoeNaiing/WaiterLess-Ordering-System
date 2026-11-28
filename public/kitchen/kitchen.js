@@ -1,4 +1,5 @@
 import { io } from '/socket.io/socket.io.esm.min.js';
+import { t, initI18n } from '/i18n/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -87,9 +88,9 @@ function orderKey(o) { return `${o.id}:${o.created_at}`; }
 function updateSoundButton() {
   const btn = $('sound-btn');
   if (!btn) return;
-  btn.textContent = soundEnabled ? '🔔 Sound' : '🔕 Muted';
+  btn.textContent = soundEnabled ? t('kitchen.sound_on') : t('kitchen.sound_muted');
   btn.classList.toggle('muted', !soundEnabled);
-  btn.title = soundEnabled ? 'Mute sound (M)' : 'Unmute sound (M)';
+  btn.title = soundEnabled ? t('kitchen.mute_shortcut') : t('kitchen.unmute_shortcut');
 }
 
 function toggleSound() {
@@ -147,12 +148,12 @@ function updateLiveDot(state) {
     dot.classList.remove('live', 'polling');
     if (state === 'live') {
       dot.classList.add('live');
-      dot.title = 'Live (Socket.IO connected)';
+      dot.title = t('kitchen.live_connected');
     } else if (state === 'polling') {
       dot.classList.add('polling');
-      dot.title = 'Polling fallback (socket disconnected)';
+      dot.title = t('kitchen.polling_fallback');
     } else {
-      dot.title = 'Connecting…';
+      dot.title = t('kitchen.connecting');
     }
   }
 }
@@ -240,7 +241,7 @@ function showApp() {
 async function login() {
   const pin = $('pin-input').value.trim();
   $('pin-error').textContent = '';
-  if (!pin) { $('pin-error').textContent = 'Enter a PIN.'; return; }
+  if (!pin) { $('pin-error').textContent = t('kitchen.pin_required'); return; }
 
   const res = await fetch('/api/kitchen/auth/login', {
     method: 'POST',
@@ -336,7 +337,7 @@ function renderOrder(o, isNew) {
     text: '\u00d7',
     title: 'Cancel order',
     onclick: async () => {
-      if (!confirm(`Reject order #${o.id} for Table ${o.table_number}?`)) return;
+      if (!confirm(t('kitchen.reject_confirm', { id: o.id, table: o.table_number }))) return;
       await patchOrder(o.id, { status: 'cancelled' });
       refresh();
     },
@@ -441,9 +442,9 @@ async function refresh() {
     renderBoard();
 
     const now = new Date().toLocaleTimeString();
-    $('status').textContent = `${orders.length} active \u00b7 updated ${now}`;
+    $('status').textContent = t('kitchen.status_summary', { count: orders.length, time: now });
   } catch (e) {
-    $('status').textContent = 'error: ' + e.message;
+    $('status').textContent = t('kitchen.error_prefix', { msg: e.message });
   }
 }
 
@@ -522,3 +523,5 @@ async function boot() {
 }
 
 boot();
+
+initI18n();

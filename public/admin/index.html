@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Admin — Restaurant</title>
+  <title data-i18n="admin.title">Admin — Restaurant</title>
   <link rel="stylesheet" href="/shared/tokens.css" />
   <link rel="stylesheet" href="/admin/style.css" />
 </head>
@@ -11,7 +11,7 @@
 
   <div id="splash">
     <div class="splash-spinner"></div>
-    <div class="splash-text">Loading admin…</div>
+    <div class="splash-text" data-i18n="admin.loading_admin">Loading admin…</div>
   </div>
 
   <div id="toast-container"></div>
@@ -66,7 +66,7 @@
 
         <div class="dash-header">
           <div>
-            <h2 class="dash-title">Today</h2>
+            <h2 class="dash-title" data-i18n="admin.today">Today</h2>
             <p class="dash-sub" id="dash-updated">—</p>
           </div>
           <button id="dash-refresh" class="btn btn-sm">
@@ -82,7 +82,7 @@
             </div>
             <div class="dash-stat-body">
               <div class="dash-stat-value" id="dash-completed">—</div>
-              <div class="dash-stat-label">Served</div>
+              <div class="dash-stat-label" data-i18n="admin.stat_served">Served</div>
             </div>
           </div>
 
@@ -92,7 +92,7 @@
             </div>
             <div class="dash-stat-body">
               <div class="dash-stat-value" id="dash-progress">—</div>
-              <div class="dash-stat-label">In progress</div>
+              <div class="dash-stat-label" data-i18n="admin.stat_in_progress">In progress</div>
             </div>
           </div>
 
@@ -102,7 +102,7 @@
             </div>
             <div class="dash-stat-body">
               <div class="dash-stat-value" id="dash-sales">—</div>
-              <div class="dash-stat-label">Sales</div>
+              <div class="dash-stat-label" data-i18n="admin.stat_sales">Sales</div>
             </div>
           </div>
 
@@ -112,13 +112,13 @@
             </div>
             <div class="dash-stat-body">
               <div class="dash-stat-value" id="dash-avg">—</div>
-              <div class="dash-stat-label">Avg order</div>
+              <div class="dash-stat-label" data-i18n="admin.stat_avg_order">Avg order</div>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Top items today</h2>
+          <h2 class="card-title" data-i18n="admin.top_items_today">Top items today</h2>
           <div id="dash-top"><p class="muted">loading…</p></div>
         </div>
 
@@ -127,7 +127,7 @@
       <section class="panel" data-panel="tables">
 
         <div class="card">
-          <h2 class="card-title">Add table</h2>
+          <h2 class="card-title" data-i18n="admin.add_table">Add table</h2>
           <div class="form-row">
             <input id="new-table-number" type="text" placeholder="Table number (e.g. T1)" class="input" />
             <input id="new-table-label" type="text" placeholder="Label (optional)" class="input" />
@@ -142,13 +142,13 @@
         <div class="card">
           <div class="card-head-row">
             <div>
-              <h2 class="card-title" style="margin-bottom: 4px;">Tables</h2>
+              <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.tables_heading">Tables</h2>
               <p class="muted" id="tables-count" style="margin: 0; font-size: var(--text-xs);">—</p>
             </div>
             <div class="actions-row">
               <button id="print-selected" class="btn btn-primary" style="display: none;">
                 <svg class="icon icon-sm"><use href="/shared/icons.svg#printer"/></svg>
-                <span id="print-selected-label">Print selected</span>
+                <span id="print-selected-label" data-i18n="admin.print_selected_default">Print selected</span>
               </button>
               <a href="/admin/print.html" target="_blank" class="btn">
                 <svg class="icon icon-sm"><use href="/shared/icons.svg#qr-code"/></svg>
@@ -185,7 +185,7 @@
         <div class="card">
           <div class="card-head-row">
             <div>
-              <h2 class="card-title" style="margin-bottom: 4px;">Categories</h2>
+              <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.categories_heading">Categories</h2>
               <p class="muted" id="categories-count" style="margin: 0; font-size: var(--text-xs);">—</p>
             </div>
           </div>
@@ -203,7 +203,7 @@
         <div class="card">
           <div class="card-head-row">
             <div>
-              <h2 class="card-title" style="margin-bottom: 4px;">Menu items</h2>
+              <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.menu_items_heading">Menu items</h2>
               <p class="muted" id="menu-items-count" style="margin: 0; font-size: var(--text-xs);">—</p>
             </div>
           </div>
@@ -230,8 +230,8 @@
               <svg class="icon icon-lg"><use href="/shared/icons.svg#utensils"/></svg>
             </div>
             <div class="kitchen-card-info">
-              <h3 class="kitchen-card-title">Kitchen display</h3>
-              <p class="kitchen-card-sub">Open this URL on another device on the same Wi-Fi to give kitchen staff their own screen.</p>
+              <h3 class="kitchen-card-title" data-i18n="admin.kitchen_display">Kitchen display</h3>
+              <p class="kitchen-card-sub" data-i18n="admin.kitchen_display_sub">Open this URL on another device on the same Wi-Fi to give kitchen staff their own screen.</p>
               <div class="kitchen-url-row">
                 <code id="kitchen-url" class="kitchen-url">…</code>
                 <button id="copy-kitchen-url" class="btn btn-sm">
@@ -250,7 +250,7 @@
         <div class="card">
           <div class="card-head-row">
             <div>
-              <h2 class="card-title" style="margin-bottom: 4px;">Live orders</h2>
+              <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.live_orders_heading">Live orders</h2>
               <p class="muted" id="live-count" style="margin: 0; font-size: var(--text-xs);">—</p>
             </div>
             <button id="live-refresh" class="btn btn-sm">
@@ -270,8 +270,8 @@
         <div class="card">
           <div class="card-head-row">
             <div>
-              <h2 class="card-title" style="margin-bottom: 4px;">Order history</h2>
-              <p class="muted" id="hist-summary" style="margin: 0; font-size: var(--text-xs);">Pick a range.</p>
+              <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.history_heading">Order history</h2>
+              <p class="muted" id="hist-summary" style="margin: 0; font-size: var(--text-xs);" data-i18n="admin.history_pick_range">Pick a range.</p>
             </div>
             <button id="hist-refresh" class="btn btn-sm">
               <svg class="icon icon-sm"><use href="/shared/icons.svg#refresh"/></svg>
@@ -282,16 +282,16 @@
             <div class="history-controls">
           <div class="history-toolbar-left">
             <select id="hist-preset" class="input history-preset" aria-label="Date range preset">
-              <option value="today">Today</option>
-              <option value="week">Last 7 days</option>
-              <option value="month">Last 30 days</option>
-              <option value="all">All time</option>
-              <option value="custom">Custom range</option>
+              <option value="today" data-i18n="admin.range_today">Today</option>
+              <option value="week" data-i18n="admin.range_week">Last 7 days</option>
+              <option value="month" data-i18n="admin.range_month">Last 30 days</option>
+              <option value="all" data-i18n="admin.range_all">All time</option>
+              <option value="custom" data-i18n="admin.range_custom">Custom range</option>
             </select>
             <div class="history-range">
-              <label class="history-range-label" for="hist-from">From</label>
+              <label class="history-range-label" for="hist-from" data-i18n="admin.from_label">From</label>
               <input id="hist-from" type="date" class="input history-date" />
-              <label class="history-range-label" for="hist-to">To</label>
+              <label class="history-range-label" for="hist-to" data-i18n="admin.to_label">To</label>
               <input id="hist-to" type="date" class="input history-date" />
               <button id="hist-apply" type="button" class="btn btn-sm btn-primary">
                 <svg class="icon icon-sm"><use href="/shared/icons.svg#search"/></svg>
@@ -311,29 +311,29 @@
 
             <div class="card">
           <div class="card-head-row">
-            <h2 class="card-title" style="margin: 0;">Restaurant settings</h2>
+            <h2 class="card-title" style="margin: 0;" data-i18n="admin.restaurant_settings">Restaurant settings</h2>
           </div>
           <p class="muted" style="margin: 0 0 var(--space-4); font-size: var(--text-sm);">
             Synced with public menu, checkout, and receipt settings.
           </p>
 
           <div class="settings-subsection">
-            <h3 class="settings-subtitle">General &amp; Localization</h3>
+            <h3 class="settings-subtitle" data-i18n="admin.general_localization">General &amp; Localization</h3>
             <div class="settings-field">
-              <label class="settings-label" for="setting-restaurant-name">Restaurant name</label>
+              <label class="settings-label" for="setting-restaurant-name" data-i18n="admin.restaurant_name_label">Restaurant name</label>
               <input id="setting-restaurant-name" type="text" class="input" placeholder="e.g. My Restaurant" />
             </div>
 
             <div class="settings-field-row">
               <div class="settings-field">
-                <label class="settings-label" for="setting-currency">Currency</label>
+                <label class="settings-label" for="setting-currency" data-i18n="admin.currency_label">Currency</label>
                 <input id="setting-currency" type="text" class="input" placeholder="e.g. MMK" />
               </div>
               <div class="settings-field">
-                <label class="settings-label" for="setting-default-language">Default language</label>
+                <label class="settings-label" for="setting-default-language" data-i18n="admin.default_language_label">Default language</label>
                 <select id="setting-default-language" class="input">
-                  <option value="en">English (en)</option>
-                  <option value="my">Myanmar (my)</option>
+                  <option value="en" data-i18n="admin.lang_option_en">English (en)</option>
+                  <option value="my" data-i18n="admin.lang_option_my">Myanmar (my)</option>
                 </select>
               </div>
             </div>
@@ -342,19 +342,19 @@
           <hr class="settings-divider" />
 
           <div class="settings-subsection">
-            <h3 class="settings-subtitle">Checkout &amp; Payment</h3>
+            <h3 class="settings-subtitle" data-i18n="admin.checkout_payment">Checkout &amp; Payment</h3>
             <label class="settings-field settings-toggle-row">
               <input id="setting-demo-payment" type="checkbox" />
-              <span>Require checkout payment before sending order to kitchen</span>
+              <span data-i18n="admin.require_checkout_payment">Require checkout payment before sending order to kitchen</span>
             </label>
             <div class="settings-field">
-              <label class="settings-label">Payment methods</label>
+              <label class="settings-label" data-i18n="admin.payment_methods_label">Payment methods</label>
               <div class="settings-chip-group">
                 <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="mmqr" /> MMQR</label>
                 <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="kpay" /> KBZPay</label>
                 <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="wavepay" /> Wave Pay</label>
                 <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="ayapay" /> AYA Pay</label>
-                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="counter" /> Counter Pay</label>
+                <label class="settings-chip"><input type="checkbox" class="pay-method-cb" value="counter" /> <span data-i18n="admin.method_counter">Counter Pay</span></label>
               </div>
             </div>
           </div>
@@ -362,9 +362,9 @@
           <hr class="settings-divider" />
 
           <div class="settings-subsection">
-            <h3 class="settings-subtitle">Receipt &amp; Live Summary</h3>
+            <h3 class="settings-subtitle" data-i18n="admin.receipt_live_summary">Receipt &amp; Live Summary</h3>
             <div class="settings-field">
-              <label class="settings-label" for="setting-receipt-footer">Receipt footer</label>
+              <label class="settings-label" for="setting-receipt-footer" data-i18n="admin.receipt_footer_label">Receipt footer</label>
               <input id="setting-receipt-footer" type="text" class="input" placeholder="e.g. Thank you for dining with us!" />
             </div>
             <div id="settings-preview" class="muted" style="font-size: var(--text-xs); line-height: 1.5;"></div>
@@ -372,7 +372,7 @@
 
           <div class="settings-actions">
             <span id="settings-message" class="settings-message"></span>
-            <button id="reset-settings" type="button" class="btn">Reset</button>
+            <button id="reset-settings" type="button" class="btn" data-i18n="admin.reset_btn">Reset</button>
             <button id="save-settings" type="button" class="btn btn-primary">
               <svg class="icon icon-sm"><use href="/shared/icons.svg#check"/></svg>
               Save
@@ -382,21 +382,21 @@
 
           <div class="card">
             <div class="card-head-row">
-              <h2 class="card-title" style="margin: 0;">Security</h2>
+              <h2 class="card-title" style="margin: 0;" data-i18n="admin.security_heading">Security</h2>
             </div>
             <p class="muted" style="margin: 0 0 var(--space-4); font-size: var(--text-sm);">
               Change the PINs used to log in. The current admin PIN is required for both.
             </p>
 
             <div class="settings-field">
-              <label class="settings-label">Current admin PIN</label>
+              <label class="settings-label" data-i18n="admin.current_admin_pin">Current admin PIN</label>
               <input id="current-pin" type="password" inputmode="numeric" class="input" placeholder="••••" />
             </div>
 
             <hr class="settings-divider" />
 
             <div class="settings-subsection">
-              <h3 class="settings-subtitle">Admin PIN</h3>
+              <h3 class="settings-subtitle" data-i18n="admin.admin_pin_heading">Admin PIN</h3>
               <div class="settings-field-row">
                 <div class="settings-field" style="flex: 2;">
                   <input id="new-admin-pin" type="password" inputmode="numeric" class="input" placeholder="New admin PIN (4-12 digits)" />
@@ -409,7 +409,7 @@
             </div>
 
             <div class="settings-subsection">
-              <h3 class="settings-subtitle">Kitchen PIN</h3>
+              <h3 class="settings-subtitle" data-i18n="admin.kitchen_pin_heading">Kitchen PIN</h3>
               <div class="settings-field-row">
                 <div class="settings-field" style="flex: 2;">
                   <input id="new-kitchen-pin" type="password" inputmode="numeric" class="input" placeholder="New kitchen PIN (4-12 digits)" />
@@ -433,7 +433,7 @@
 
   <div id="help-modal" class="modal">
     <div class="modal-inner">
-      <h2>Keyboard shortcuts</h2>
+      <h2 data-i18n="admin.shortcuts_heading">Keyboard shortcuts</h2>
       <table class="shortcut-table">
         <tr><td><kbd>1</kbd></td><td>Dashboard</td></tr>
         <tr><td><kbd>2</kbd></td><td>Tables</td></tr>
@@ -442,19 +442,19 @@
         <tr><td><kbd>5</kbd></td><td>Live orders</td></tr>
         <tr><td><kbd>6</kbd></td><td>Order history</td></tr>
         <tr><td><kbd>7</kbd></td><td>Settings</td></tr>
-        <tr><td><kbd>R</kbd></td><td>Refresh current tab</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>Close modal</td></tr>
-        <tr><td><kbd>?</kbd></td><td>Show help</td></tr>
+        <tr><td><kbd>R</kbd></td><td data-i18n="admin.shortcut_refresh">Refresh current tab</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td data-i18n="admin.shortcut_close_modal">Close modal</td></tr>
+        <tr><td><kbd>?</kbd></td><td data-i18n="admin.shortcut_show_help">Show help</td></tr>
         <tr><td colspan="2" style="padding-top:0.75rem;color:#6b7280;font-size:0.85rem;"><strong>Live orders tab</strong></td></tr>
-        <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Navigate orders</td></tr>
-        <tr><td><kbd>C</kbd></td><td>Confirm selected order</td></tr>
-        <tr><td><kbd>S</kbd></td><td>Mark served</td></tr>
-        <tr><td><kbd>X</kbd></td><td>Reject</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td data-i18n="admin.shortcut_nav_orders">Navigate orders</td></tr>
+        <tr><td><kbd>C</kbd></td><td data-i18n="admin.shortcut_confirm_order">Confirm selected order</td></tr>
+        <tr><td><kbd>S</kbd></td><td data-i18n="admin.shortcut_mark_served">Mark served</td></tr>
+        <tr><td><kbd>X</kbd></td><td data-i18n="admin.shortcut_reject_order">Reject</td></tr>
       </table>
-      <h2 style="margin-top:1.5rem;">Kitchen display URL</h2>
-      <p class="muted">Share this with kitchen staff on another device:</p>
+      <h2 style="margin-top:1.5rem;" data-i18n="admin.kitchen_url_heading">Kitchen display URL</h2>
+      <p class="muted" data-i18n="admin.kitchen_url_share">Share this with kitchen staff on another device:</p>
       <code id="help-kitchen-url" class="code-block"></code>
-      <button class="primary" id="help-close" style="margin-top:1rem;">Close</button>
+      <button class="primary" id="help-close" style="margin-top:1rem;" data-i18n="admin.close_btn">Close</button>
     </div>
   </div>
 
@@ -463,7 +463,7 @@
   <div id="options-modal" class="modal">
     <div class="modal-inner modal-wide">
       <div class="options-modal-header">
-        <h2>Customize item</h2>
+        <h2 data-i18n="admin.customize_item_heading">Customize item</h2>
         <button id="options-modal-close" class="close-x" title="Close">
           <svg class="icon"><use href="/shared/icons.svg#close"/></svg>
         </button>
@@ -471,7 +471,7 @@
       <div class="options-modal-item-name" id="options-modal-item-name">—</div>
       <div class="options-modal-body" id="options-modal-body"></div>
       <div class="options-modal-footer">
-        <button id="options-cancel" class="btn">Cancel</button>
+        <button id="options-cancel" class="btn" data-i18n="admin.cancel_btn">Cancel</button>
         <button id="options-save" class="btn btn-primary">
           <svg class="icon icon-sm"><use href="/shared/icons.svg#check"/></svg>
           Save

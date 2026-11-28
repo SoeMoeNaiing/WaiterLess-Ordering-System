@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kitchen — WaiterLess</title>
+  <title data-i18n="kitchen.title">Kitchen — WaiterLess</title>
   <link rel="stylesheet" href="/shared/tokens.css" />
   <style>
     :root {
@@ -436,9 +436,9 @@
   <!-- Login view -->
   <section id="login-view">
     <h1>Kitchen <span class="live-dot" id="live-dot" title="Connecting…"></span></h1>
-    <p>Enter the kitchen PIN</p>
+    <p data-i18n="kitchen.enter_pin">Enter the kitchen PIN</p>
     <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" />
-    <button id="pin-submit">Log in</button>
+    <button id="pin-submit" data-i18n="kitchen.login_btn">Log in</button>
     <div id="pin-error" class="error"></div>
   </section>
 
@@ -446,31 +446,31 @@
   <section id="app-view">
     <header>
       <h1>
-        <span>Kitchen</span>
+        <span data-i18n="kitchen.heading">Kitchen</span>
         <span class="live-dot" id="live-dot-app" title="Connecting…"></span>
       </h1>
       <span class="status" id="status">loading…</span>
       <button class="icon-btn sound-btn" id="sound-btn" title="Toggle sound (M)">🔔 Sound</button>
-      <button class="icon-btn" id="logout-btn">Log out</button>
+      <button class="icon-btn" id="logout-btn" data-i18n="kitchen.logout_btn">Log out</button>
     </header>
 
     <div class="toolbar">
       <div class="filter-tabs" role="tablist" aria-label="Filter active orders">
-        <button type="button" class="filter-btn active" data-filter="all">All <span class="filter-count" id="cnt-all">0</span></button>
-        <button type="button" class="filter-btn" data-filter="placed">Placed <span class="filter-count" id="cnt-placed">0</span></button>
-        <button type="button" class="filter-btn" data-filter="preparing">Preparing <span class="filter-count" id="cnt-preparing">0</span></button>
-        <button type="button" class="filter-btn" data-filter="ready">Ready <span class="filter-count" id="cnt-ready">0</span></button>
+        <button type="button" class="filter-btn active" data-filter="all"><span data-i18n="kitchen.filter_all">All</span> <span class="filter-count" id="cnt-all">0</span></button>
+        <button type="button" class="filter-btn" data-filter="placed"><span data-i18n="kitchen.filter_placed">Placed</span> <span class="filter-count" id="cnt-placed">0</span></button>
+        <button type="button" class="filter-btn" data-filter="preparing"><span data-i18n="kitchen.filter_preparing">Preparing</span> <span class="filter-count" id="cnt-preparing">0</span></button>
+        <button type="button" class="filter-btn" data-filter="ready"><span data-i18n="kitchen.filter_ready">Ready</span> <span class="filter-count" id="cnt-ready">0</span></button>
       </div>
     </div>
 
     <div class="board" id="board">
-      <div class="empty">loading orders…</div>
+      <div class="empty" data-i18n="kitchen.loading_orders">loading orders…</div>
     </div>
   </section>
 
   <div id="audio-banner" class="audio-banner" style="display:none;">
     <span>🔔</span>
-    <span>Tap anywhere to enable order sounds</span>
+    <span data-i18n="kitchen.enable_sound_hint">Tap anywhere to enable order sounds</span>
   </div>
 
 <script type="module" src="/kitchen/kitchen.js?v=11"></script>
