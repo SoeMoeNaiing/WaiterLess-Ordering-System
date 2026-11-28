@@ -350,7 +350,63 @@
     .demo-stage-sub { font-size: 0.85rem; color: #64748b; }
     @keyframes demoSpin { to { transform: rotate(360deg); } }
     @keyframes demoPop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-  </style>
+  
+  .cat-bar {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.65rem 1rem;
+    background: #fafafa;
+    border-bottom: 1px solid #e5e7eb;
+    position: sticky;
+    top: 52px;
+    z-index: 9;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cat-bar::-webkit-scrollbar { display: none; }
+  .cat-btn {
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .cat-btn:hover {
+    border-color: #0a58ca;
+    color: #0a58ca;
+  }
+  .cat-btn.active {
+    background: #0a58ca;
+    color: #fff;
+    border-color: #0a58ca;
+  }
+      .cat-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .cat-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.05rem 0.42rem;
+    border-radius: 999px;
+    background: #f3f4f6;
+    color: #4b5563;
+    font-variant-numeric: tabular-nums;
+  }
+  .cat-btn.active .cat-count {
+    background: rgba(255, 255, 255, 0.24);
+    color: #fff;
+  }
+</style>
 </head>
 <body>
   <header>

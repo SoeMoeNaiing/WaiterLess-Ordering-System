@@ -260,24 +260,27 @@
             </button>
           </div>
 
-          <div class="history-controls">
-            <div class="history-quick">
-              <button id="hist-today" class="btn btn-sm">Today</button>
-              <button id="hist-week" class="btn btn-sm">Last 7 days</button>
-              <button id="hist-month" class="btn btn-sm">Last 30 days</button>
-              <button id="hist-all" class="btn btn-sm">All time</button>
-            </div>
+            <div class="history-controls">
+          <div class="history-toolbar-left">
+            <select id="hist-preset" class="input history-preset" aria-label="Date range preset">
+              <option value="today">Today</option>
+              <option value="week">Last 7 days</option>
+              <option value="month">Last 30 days</option>
+              <option value="all">All time</option>
+              <option value="custom">Custom range</option>
+            </select>
             <div class="history-range">
-              <label class="history-range-label">From</label>
+              <label class="history-range-label" for="hist-from">From</label>
               <input id="hist-from" type="date" class="input history-date" />
-              <label class="history-range-label">To</label>
+              <label class="history-range-label" for="hist-to">To</label>
               <input id="hist-to" type="date" class="input history-date" />
-              <button id="hist-apply" class="btn btn-sm btn-primary">
+              <button id="hist-apply" type="button" class="btn btn-sm btn-primary">
                 <svg class="icon icon-sm"><use href="/shared/icons.svg#search"/></svg>
                 Apply
               </button>
             </div>
           </div>
+        </div>
 
           <div id="hist-list" class="history-list"></div>
         </div>

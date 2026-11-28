@@ -51,6 +51,7 @@ async function loadPublicSettings() {
 let currentMenu = null;
 let lastMenuData = null;
 let menuByItemId = new Map();
+let selectedCategoryKey = 'all';
 let cart = [];
 
 // Cart entry: { itemId, qty, selections: [{group_id, choice_id}], notes, signature }
@@ -269,22 +270,106 @@ function renderCartPanel() {
 
 // ---------- Menu rendering ----------
 
+function categoryKey(cat) {
+  return cat.id === null || cat.id === undefined ? '__other__' : String(cat.id);
+}
+
+function renderFilteredItems(listEl) {
+  listEl.replaceChildren();
+
+  const visibleCats = selectedCategoryKey === 'all'
+    ? currentMenu
+    : currentMenu.filter((cat) => categoryKey(cat) === selectedCategoryKey);
+
+  if (visibleCats.length === 0) {
+    listEl.appendChild(el('div', { className: 'empty', text: t('customer.empty_menu') }));
+    return;
+  }
+
+  for (const cat of visibleCats) {
+    const catName = cat.id === null || cat.id === undefined ? t('customer.other') : cat.name;
+    listEl.appendChild(el('h2', { text: catName }));
+    const items = Array.isArray(cat.items) ? cat.items : [];
+    if (items.length === 0) {
+      listEl.appendChild(el('div', { className: 'empty', text: t('customer.empty_menu') }));
+      continue;
+    }
+    for (const item of items) {
+      listEl.appendChild(renderMenuItem(item));
+    }
+  }
+}
+
 function renderMenu() {
   const root = $('root');
-  root.replaceChildren();
 
   if (!currentMenu || currentMenu.length === 0) {
+    root.replaceChildren();
     root.appendChild(el('div', { className: 'empty', text: t('customer.empty_menu') }));
     return;
   }
 
-  for (const cat of currentMenu) {
-    const catName = cat.id === null ? t('customer.other') : cat.name;
-    root.appendChild(el('h2', { text: catName }));
-    for (const item of cat.items) {
-      root.appendChild(renderMenuItem(item));
-    }
+  const validKeys = new Set(['all', ...currentMenu.map(categoryKey)]);
+  if (!validKeys.has(selectedCategoryKey)) {
+    selectedCategoryKey = 'all';
   }
+
+  let bar = root.querySelector('.cat-bar');
+  let listEl = $('cat-items-list');
+
+  if (!bar || !listEl) {
+    root.replaceChildren();
+    bar = el('div', { className: 'cat-bar', role: 'tablist', 'aria-label': 'Categories' });
+    listEl = el('div', { id: 'cat-items-list' });
+    root.appendChild(bar);
+    root.appendChild(listEl);
+  }
+
+  const totalItems = currentMenu.reduce(
+    (sum, cat) => sum + (Array.isArray(cat.items) ? cat.items.length : 0),
+    0
+  );
+  const allLabel = t('customer.all_categories') !== 'customer.all_categories'
+    ? t('customer.all_categories')
+    : 'All';
+
+  const entries = [
+    { key: 'all', label: allLabel, count: totalItems },
+    ...currentMenu.map((cat) => ({
+      key: categoryKey(cat),
+      label: cat.id === null || cat.id === undefined ? t('customer.other') : cat.name,
+      count: Array.isArray(cat.items) ? cat.items.length : 0,
+    })),
+  ];
+
+  bar.replaceChildren();
+  for (const entry of entries) {
+    const isActive = selectedCategoryKey === entry.key;
+    const btn = el('button', {
+      type: 'button',
+      className: `cat-btn${isActive ? ' active' : ''}`,
+      'aria-selected': isActive ? 'true' : 'false',
+      onclick: () => {
+        if (selectedCategoryKey === entry.key) return;
+        selectedCategoryKey = entry.key;
+        bar.querySelectorAll('.cat-btn').forEach((node) => {
+          const matched = node.dataset.catKey === selectedCategoryKey;
+          node.classList.toggle('active', matched);
+          node.setAttribute('aria-selected', matched ? 'true' : 'false');
+        });
+        renderFilteredItems(listEl);
+        btn.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      },
+    }, [
+      document.createTextNode(entry.label),
+      el('span', { className: 'cat-count', text: String(entry.count) }),
+    ]);
+    btn.dataset.catKey = entry.key;
+    bar.appendChild(btn);
+  }
+
+  renderFilteredItems(listEl);
 }
 
 function renderMenuItem(item) {

@@ -1014,8 +1014,9 @@ for (const o of data.orders) {
 }
 
 function wireHistory() {
+  const presetEl = $('hist-preset');
   const todayBtn = $('hist-today');
-  if (!todayBtn) return;
+  if (!presetEl && !todayBtn) return;
 
   const today = new Date();
   const weekAgo = new Date(today); weekAgo.setDate(today.getDate() - 7);
@@ -1028,28 +1029,42 @@ function wireHistory() {
     if (t) t.value = to || '';
   };
 
-  todayBtn.onclick = () => {
-    const s = ymd(today);
-    setDates(s, s);
-    loadHistory(s, s);
+  const applyPreset = (val) => {
+    if (val === 'today') {
+      const s = ymd(today);
+      setDates(s, s);
+      loadHistory(s, s);
+    } else if (val === 'week') {
+      const f = ymd(weekAgo), t = ymd(today);
+      setDates(f, t);
+      loadHistory(f, t);
+    } else if (val === 'month') {
+      const f = ymd(monthAgo), t = ymd(today);
+      setDates(f, t);
+      loadHistory(f, t);
+    } else if (val === 'all') {
+      setDates('', '');
+      loadHistory('', '');
+    }
   };
 
-  $('hist-week').onclick = () => {
-    const f = ymd(weekAgo), t = ymd(today);
-    setDates(f, t);
-    loadHistory(f, t);
-  };
+  if (presetEl) {
+    presetEl.onchange = () => {
+      applyPreset(presetEl.value);
+    };
+  }
 
-  $('hist-month').onclick = () => {
-    const f = ymd(monthAgo), t = ymd(today);
-    setDates(f, t);
-    loadHistory(f, t);
-  };
+  if (todayBtn) todayBtn.onclick = () => applyPreset('today');
+  if ($('hist-week')) $('hist-week').onclick = () => applyPreset('week');
+  if ($('hist-month')) $('hist-month').onclick = () => applyPreset('month');
+  if ($('hist-all')) $('hist-all').onclick = () => applyPreset('all');
 
-  $('hist-all').onclick = () => {
-    setDates('', '');
-    loadHistory('', '');
-  };
+  $('hist-from')?.addEventListener('change', () => {
+    if (presetEl) presetEl.value = 'custom';
+  });
+  $('hist-to')?.addEventListener('change', () => {
+    if (presetEl) presetEl.value = 'custom';
+  });
 
   const applyBtn = $('hist-apply');
   if (applyBtn) {
@@ -1071,6 +1086,7 @@ function wireHistory() {
 
   const s = ymd(today);
   setDates(s, s);
+  if (presetEl) presetEl.value = 'today';
   loadHistory(s, s);
 }
 

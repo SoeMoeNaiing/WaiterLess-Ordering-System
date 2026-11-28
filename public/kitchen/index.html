@@ -3,156 +3,312 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kitchen</title>
+  <title>Kitchen — WaiterLess</title>
+  <link rel="stylesheet" href="/shared/tokens.css" />
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      margin: 0; padding: 0; background: #1a1a1a; color: #eee;
-      min-height: 100vh;
+    :root {
+      --blue-darker: #052c65;
+      --blue-dark:   #084298;
+      --blue:        #0a58ca;
+      --blue-light:  #e7f0ff;
+      --text:        #1f2937;
+      --text-muted:  #6b7280;
+      --bg:          #f5f7fa;
+      --card:        #ffffff;
+      --border:      #d1d5db;
+      --border-soft: #e5e7eb;
+      --danger:      #b02a37;
+      --success:     #198754;
+      --warn:        #d97706;
+      --radius:      10px;
+      --shadow:      0 1px 3px rgba(0, 0, 0, 0.05);
     }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* ---------- Login ---------- */
 
     #login-view {
-      max-width: 320px; margin: 5rem auto; text-align: center;
-      color: #eee;
+      max-width: 360px;
+      margin: 4.5rem auto;
+      padding: 1.75rem;
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      text-align: center;
     }
-    #login-view h1 { margin-bottom: 2rem; font-weight: 700; }
-    #login-view p { color: #888; margin-bottom: 1rem; }
+    #login-view h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    #login-view p {
+      margin: 0 0 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
     #login-view input {
-      font: inherit; width: 100%; padding: 0.75rem; font-size: 1.5rem;
-      text-align: center; letter-spacing: 0.5rem;
-      background: #222; border: 1px solid #444; border-radius: 6px;
-      color: #fff;
+      font: inherit;
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      font-size: 1.4rem;
+      text-align: center;
+      letter-spacing: 0.45rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+    }
+    #login-view input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-light);
+      background: var(--card);
     }
     #login-view button {
-      font: inherit; width: 100%; margin-top: 0.75rem; padding: 0.9rem;
-      background: #198754; color: #fff; border: none; border-radius: 6px;
-      font-weight: 600; cursor: pointer; font-size: 1rem;
+      font: inherit;
+      width: 100%;
+      margin-top: 0.85rem;
+      padding: 0.75rem 1rem;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
     }
-    #login-view button:hover { filter: brightness(1.1); }
-    #login-view .error { color: #ff6b6b; margin-top: 0.75rem; min-height: 1.2rem; }
+    #login-view button:hover { background: var(--blue-dark); }
+    #login-view .error {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+      min-height: 1.2rem;
+    }
+
+    /* ---------- Topbar & Filter Toolbar ---------- */
 
     #app-view { display: none; }
+
     header {
-      background: #111; padding: 0.75rem 1.5rem;
-      display: flex; align-items: center; gap: 1rem;
-      border-bottom: 2px solid #333;
-      position: sticky; top: 0; z-index: 10;
+      background: var(--card);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    header .status { margin-left: auto; font-size: 0.9rem; color: #888; }
-    .logout-btn {
-      background: #333; color: #ccc;
-      border: none; padding: 0.4rem 0.75rem; border-radius: 6px;
-      cursor: pointer; font: inherit;
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
     }
-    .logout-btn:hover { background: #444; }
+    header .status {
+      margin-left: auto;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.7rem;
+      border-radius: 7px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .icon-btn:hover { background: var(--border-soft); }
+    .sound-btn.muted {
+      opacity: 0.6;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 1.25rem 0;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .filter-btn:hover {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+    .filter-btn.active {
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      border-color: var(--blue);
+    }
+    .filter-count {
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    /* ---------- Board & Cards ---------- */
 
     .board {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
       gap: 1rem;
-      padding: 1rem;
+      padding: 1rem 1.25rem 1.5rem;
     }
     .empty {
-      grid-column: 1 / -1; text-align: center; color: #666;
-      padding: 4rem 1rem; font-size: 1.2rem;
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--text-muted);
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 3rem 1.25rem;
+      font-size: 0.98rem;
     }
+
     .card {
-      background: #222; border-radius: 10px; padding: 1rem;
-      border-left: 6px solid #198754;
-      display: flex; flex-direction: column; gap: 0.75rem;
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      border-top: 4px solid var(--blue);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
       position: relative;
     }
-    .card.age-warn { border-left-color: #ffc107; }
-    .card.age-late { border-left-color: #dc3545; }
+    .card.preparing { border-top-color: var(--warn); }
+    .card.ready { border-top-color: var(--success); }
+    .card.age-warn { border-color: #fcd34d; border-top-color: var(--warn); }
+    .card.age-late { border-color: #fca5a5; border-top-color: var(--danger); }
+
     .card-head {
-      display: flex; align-items: baseline; gap: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
-    .card-head .table { font-size: 1.5rem; font-weight: 700; }
-    .card-head .age { margin-left: auto; font-size: 0.85rem; color: #999; }
-    .card-head .order-id { font-size: 0.8rem; color: #777; }
-    .card-close {
-      background: none; border: none; color: #666;
-      font-size: 1.5rem; line-height: 1; cursor: pointer;
-      padding: 0 0.25rem; margin-left: 0.5rem; border-radius: 4px;
-    }
-    .card-close:hover { color: #dc3545; background: #333; }
-    .items { list-style: none; margin: 0; padding: 0; }
-    .items li {
-      display: flex; gap: 0.5rem; padding: 0.4rem 0;
-      border-bottom: 1px solid #333;
-      font-size: 1.05rem;
-    }
-    .items li:last-child { border-bottom: none; }
-    .items .qty { font-weight: 700; color: #6cbe6c; min-width: 2rem; }
-    .notes {
-      font-size: 0.9rem; color: #ffc107;
-      background: rgba(255,193,7,0.1); padding: 0.5rem; border-radius: 4px;
-    }
-    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: auto; }
-    .btn-done {
-      background: #198754; color: #fff; border: none;
-      font: inherit; font-weight: 700; padding: 0.75rem;
-      border-radius: 6px; cursor: pointer; width: 100%;
-      font-size: 1.05rem;
-    }
-    .btn-done:hover { filter: brightness(1.15); }
-
-    /* Action buttons are rendered by kitchen.js with these classes */
-    .btn-confirm, .btn-serve {
-      flex: 1;
-      background: #198754; color: #fff; border: none;
-      font: inherit; font-weight: 700; font-size: 1rem;
-      padding: 0.7rem; border-radius: 6px; cursor: pointer;
-    }
-    .btn-confirm { background: #0a58ca; }
-    .btn-confirm:hover, .btn-serve:hover { filter: brightness(1.15); }
-
-    .card.preparing { border-left-color: #0a58ca; }
-    .card.ready { border-left-color: #6f42c1; }
-
-    .sound-btn {
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.18);
-      color: #fff;
-      font-size: 1.1rem;
-      padding: 0.4rem 0.7rem;
-      border-radius: 6px;
-      cursor: pointer;
-      margin-left: 0.5rem;
-    }
-    .sound-btn:hover { background: rgba(255,255,255,0.18); }
-    .sound-btn.muted { opacity: 0.4; }
-
-    @keyframes new-order-pulse {
-      0%   { box-shadow: 0 0 0 0 rgba(25,135,84,0.7); background-color: #1a2a1a; }
-      50%  { box-shadow: 0 0 0 8px rgba(25,135,84,0); background-color: #2a4a2a; }
-      100% { box-shadow: 0 0 0 0 rgba(25,135,84,0); background-color: #222; }
-    }
-    .card.row-pulse {
-      animation: new-order-pulse 1s ease-out 2;
-    }
-    .card .new-badge {
-      display: inline-block;
-      background: #198754;
-      color: #fff;
-      font-size: 0.7rem;
+    .card-head .table {
+      font-size: 1.15rem;
       font-weight: 700;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      margin-left: 0.5rem;
+      color: var(--text);
+    }
+    .card-head .order-id {
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      background: var(--blue-light);
+      color: var(--blue-dark);
+    }
+    .card.preparing .status-pill {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .card.ready .status-pill {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .card-head .age {
+      margin-left: auto;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .card.age-warn .age { color: #b45309; }
+    .card.age-late .age { color: var(--danger); }
+
+    .card-close {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0.1rem 0.35rem;
+      border-radius: 6px;
+    }
+    .card-close:hover {
+      color: var(--danger);
+      background: #fef2f2;
+      border-color: #fecaca;
     }
 
-    /* New item layout (overrides old .items li flex) */
-    .items { list-style: none; margin: 0; padding: 0; }
+    .payment-tag {
+      align-self: flex-start;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #047857;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--border-soft);
+      border-bottom: 1px solid var(--border-soft);
+    }
     .items .item-line {
-      display: block;
       padding: 0.5rem 0;
-      border-bottom: 1px solid #333;
-      font-size: 1.05rem;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.98rem;
     }
     .items .item-line:last-child { border-bottom: none; }
     .item-line .item-main {
@@ -160,57 +316,120 @@
       gap: 0.5rem;
       align-items: baseline;
     }
-    .item-line .qty { font-weight: 700; color: #6cbe6c; min-width: 2rem; }
-    .item-line .item-name { flex: 1; }
-    .item-line .item-options {
-      font-size: 0.85rem;
-      color: #6cbe6c;
-      margin-top: 0.25rem;
-      padding-left: 2.5rem;
+    .item-line .qty {
+      font-weight: 700;
+      color: var(--blue-dark);
+      min-width: 1.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-line .item-name {
+      flex: 1;
       font-weight: 600;
+      color: var(--text);
+    }
+    .item-line .item-options {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      padding-left: 2.35rem;
     }
     .item-line .item-notes {
-      font-size: 0.78rem;
-      color: #ffc107;
-      margin-top: 0.2rem;
-      padding-left: 2.5rem;
-      font-style: italic;
+      font-size: 0.8rem;
+      color: #92400e;
+      background: #fffbeb;
+      border-left: 2px solid var(--warn);
+      margin-top: 0.28rem;
+      margin-left: 2.35rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .notes {
+      font-size: 0.84rem;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 0.45rem 0.65rem;
+      border-radius: 7px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: auto;
+      padding-top: 0.15rem;
+    }
+    .btn-confirm, .btn-serve {
+      flex: 1;
+      color: #fff;
+      border: none;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.62rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-confirm { background: var(--blue); }
+    .btn-confirm:hover { background: var(--blue-dark); }
+    .btn-serve { background: var(--success); }
+    .btn-serve:hover { filter: brightness(0.94); }
+
+    @keyframes new-order-pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(10, 88, 202, 0.35); }
+      60%  { box-shadow: 0 0 0 8px rgba(10, 88, 202, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(10, 88, 202, 0); }
+    }
+    .card.row-pulse {
+      animation: new-order-pulse 1s ease-out 2;
+    }
+    .card .new-badge {
+      display: inline-block;
+      background: var(--blue);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
     .live-dot {
       display: inline-block;
-      width: 9px; height: 9px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: #666;
-      margin-left: 0.4rem;
+      background: var(--text-muted);
       vertical-align: middle;
       transition: background 0.3s, box-shadow 0.3s;
     }
-    .live-dot.live { background: #198754; box-shadow: 0 0 6px #198754; }
-    .live-dot.polling { background: #ffc107; }
+    .live-dot.live {
+      background: var(--success);
+      box-shadow: 0 0 6px rgba(25, 135, 84, 0.55);
+    }
+    .live-dot.polling { background: var(--warn); }
 
     .audio-banner {
       position: fixed;
-      top: 0; left: 0; right: 0;
-      background: linear-gradient(90deg, #ffc107, #ff9800);
-      color: #000;
-      padding: 0.75rem 1rem;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: #fef3c7;
+      border-bottom: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 0.65rem 1rem;
       text-align: center;
       font-weight: 600;
+      font-size: 0.9rem;
       z-index: 9000;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
       cursor: pointer;
-      animation: banner-pulse 1.5s ease-in-out infinite;
     }
-    .audio-banner-icon { font-size: 1.2rem; }
-    @keyframes banner-pulse {
-      0%, 100% { background: linear-gradient(90deg, #ffc107, #ff9800); }
-      50% { background: linear-gradient(90deg, #ff9800, #ffc107); }
-    }
-</style>
+  </style>
 </head>
 <body>
 
@@ -226,21 +445,34 @@
   <!-- App view -->
   <section id="app-view">
     <header>
-      <h1>Kitchen</h1>
+      <h1>
+        <span>Kitchen</span>
+        <span class="live-dot" id="live-dot-app" title="Connecting…"></span>
+      </h1>
       <span class="status" id="status">loading…</span>
-      <button class="sound-btn" id="sound-btn" title="Toggle sound (M)">🔔</button>
-      <button class="logout-btn" id="logout-btn">Log out</button>
+      <button class="icon-btn sound-btn" id="sound-btn" title="Toggle sound (M)">🔔 Sound</button>
+      <button class="icon-btn" id="logout-btn">Log out</button>
     </header>
+
+    <div class="toolbar">
+      <div class="filter-tabs" role="tablist" aria-label="Filter active orders">
+        <button type="button" class="filter-btn active" data-filter="all">All <span class="filter-count" id="cnt-all">0</span></button>
+        <button type="button" class="filter-btn" data-filter="placed">Placed <span class="filter-count" id="cnt-placed">0</span></button>
+        <button type="button" class="filter-btn" data-filter="preparing">Preparing <span class="filter-count" id="cnt-preparing">0</span></button>
+        <button type="button" class="filter-btn" data-filter="ready">Ready <span class="filter-count" id="cnt-ready">0</span></button>
+      </div>
+    </div>
+
     <div class="board" id="board">
       <div class="empty">loading orders…</div>
     </div>
   </section>
 
-    <div id="audio-banner" class="audio-banner" style="display:none;">
-    <span class="audio-banner-icon">🔔</span>
+  <div id="audio-banner" class="audio-banner" style="display:none;">
+    <span>🔔</span>
     <span>Tap anywhere to enable order sounds</span>
   </div>
 
-<script type="module" src="/kitchen/kitchen.js?v=10"></script>
+<script type="module" src="/kitchen/kitchen.js?v=11"></script>
 </body>
 </html>

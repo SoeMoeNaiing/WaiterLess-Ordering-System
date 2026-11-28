@@ -1631,17 +1631,27 @@ code {
 .history-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border, #e5e7eb);
   margin-bottom: var(--space-3);
 }
 
-.history-quick {
+.history-toolbar-left {
   display: flex;
-  gap: 4px;
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+}
+
+.history-preset {
+  width: auto;
+  min-width: 132px;
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+  min-height: 30px;
 }
 
 .history-range {
@@ -1649,7 +1659,6 @@ code {
   gap: 6px;
   align-items: center;
   flex-wrap: wrap;
-  margin-left: auto;
 }
 
 .history-range-label {
@@ -1663,12 +1672,6 @@ code {
   font-size: var(--text-xs);
   min-height: 30px;
   width: auto;
-}
-
-.history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
 }
 
 .history-header {

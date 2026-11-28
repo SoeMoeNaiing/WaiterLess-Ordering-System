@@ -28,6 +28,52 @@ function ageClass(mins) {
   return '';
 }
 
+// ---------- Filter state ----------
+
+let activeFilter = 'all';
+let latestOrders = [];
+let latestNewKeys = new Set();
+
+function updateFilterUI(orders) {
+  const counts = {
+    all: orders.length,
+    placed: orders.filter((o) => o.status === 'placed').length,
+    preparing: orders.filter((o) => o.status === 'preparing').length,
+    ready: orders.filter((o) => o.status === 'ready').length,
+  };
+  if ($('cnt-all')) $('cnt-all').textContent = String(counts.all);
+  if ($('cnt-placed')) $('cnt-placed').textContent = String(counts.placed);
+  if ($('cnt-preparing')) $('cnt-preparing').textContent = String(counts.preparing);
+  if ($('cnt-ready')) $('cnt-ready').textContent = String(counts.ready);
+
+  document.querySelectorAll('.filter-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.filter === activeFilter);
+  });
+}
+
+function renderBoard() {
+  const board = $('board');
+  if (!board) return;
+  updateFilterUI(latestOrders);
+
+  const visible = activeFilter === 'all'
+    ? latestOrders
+    : latestOrders.filter((o) => o.status === activeFilter);
+
+  board.replaceChildren();
+  if (visible.length === 0) {
+    board.appendChild(el('div', {
+      className: 'empty',
+      text: activeFilter === 'all' ? 'No active orders.' : `No ${activeFilter} orders.`,
+    }));
+    return;
+  }
+
+  for (const o of visible) {
+    board.appendChild(renderOrder(o, latestNewKeys.has(orderKey(o))));
+  }
+}
+
 // ---------- Sound ----------
 
 const SOUND_KEY = 'rs_kitchen_sound';
@@ -41,7 +87,7 @@ function orderKey(o) { return `${o.id}:${o.created_at}`; }
 function updateSoundButton() {
   const btn = $('sound-btn');
   if (!btn) return;
-  btn.textContent = soundEnabled ? '🔔' : '🔕';
+  btn.textContent = soundEnabled ? '🔔 Sound' : '🔕 Muted';
   btn.classList.toggle('muted', !soundEnabled);
   btn.title = soundEnabled ? 'Mute sound (M)' : 'Unmute sound (M)';
 }
@@ -85,7 +131,6 @@ function isAudioReady() {
 
 function playNewOrderSound() {
   if (!soundEnabled) return;
-  // Silently skip if the browser hasn't unlocked audio yet (no gesture)
   if (!isAudioReady()) return;
   beep(880, 0.18, 0);
   beep(1100, 0.18, 0.20);
@@ -96,17 +141,19 @@ function playNewOrderSound() {
 let socket = null;
 
 function updateLiveDot(state) {
-  const dot = $('live-dot');
-  if (!dot) return;
-  dot.classList.remove('live', 'polling');
-  if (state === 'live') {
-    dot.classList.add('live');
-    dot.title = 'Live (Socket.IO connected)';
-  } else if (state === 'polling') {
-    dot.classList.add('polling');
-    dot.title = 'Polling fallback (socket disconnected)';
-  } else {
-    dot.title = 'Connecting…';
+  for (const id of ['live-dot', 'live-dot-app']) {
+    const dot = $(id);
+    if (!dot) continue;
+    dot.classList.remove('live', 'polling');
+    if (state === 'live') {
+      dot.classList.add('live');
+      dot.title = 'Live (Socket.IO connected)';
+    } else if (state === 'polling') {
+      dot.classList.add('polling');
+      dot.title = 'Polling fallback (socket disconnected)';
+    } else {
+      dot.title = 'Connecting…';
+    }
   }
 }
 
@@ -122,7 +169,6 @@ function connectSocket() {
   socket.on('connected', (data) => {
     console.log('[kitchen socket] connected, scope:', data?.scope);
     updateLiveDot('live');
-    // Sync immediately in case we missed events while disconnected
     refresh();
   });
 
@@ -146,7 +192,6 @@ function connectSocket() {
     refresh();
   });
 
-  // A cleared table session removes its orders from the kitchen board.
   socket.on('session:cleared', (payload) => {
     console.log('[kitchen socket] session:cleared', payload?.tableId);
     refresh();
@@ -269,8 +314,8 @@ function showKitchenLiveNotice(text) {
     box.id = 'kitchen-live-toast';
     box.style.cssText = [
       'position:fixed;right:16px;bottom:16px;z-index:9999;',
-      'background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;',
-      'box-shadow:0 8px 24px rgba(15,23,42,0.22);font-size:0.88rem;font-weight:600;',
+      'background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;',
+      'box-shadow:0 8px 24px rgba(15,23,42,0.18);font-size:0.88rem;font-weight:600;',
       'max-width:340px;transition:opacity 0.25s ease;'
     ].join('');
     document.body.appendChild(box);
@@ -300,8 +345,9 @@ function renderOrder(o, isNew) {
   const head = el('div', { className: 'card-head' }, [
     el('span', { className: 'table', text: `Table ${o.table_number}` }),
     el('span', { className: 'order-id', text: `#${o.id}` }),
-    el('span', { className: 'age', text: `${mins}m` }),
+    el('span', { className: 'status-pill', text: o.status }),
     isNew ? el('span', { className: 'new-badge', text: 'new' }) : null,
+    el('span', { className: 'age', text: `${mins}m` }),
     closeBtn,
   ]);
 
@@ -317,7 +363,7 @@ function renderOrder(o, isNew) {
         el('span', { className: 'item-name', text: it.name_snapshot }),
       ]),
       optText ? el('div', { className: 'item-options', text: optText }) : null,
-      it.notes ? el('div', { className: 'item-notes', text: `\u201c${it.notes}\u201d` }) : null,
+      it.notes ? el('div', { className: 'item-notes', text: `Note: ${it.notes}` }) : null,
     ]);
     itemsList.appendChild(line);
   }
@@ -327,14 +373,13 @@ function renderOrder(o, isNew) {
   if (pLabel) {
     nodes.push(el('div', {
       className: 'payment-tag',
-      style: 'margin:0.35rem 0.75rem 0;padding:0.25rem 0.55rem;border-radius:6px;background:#ecfdf5;color:#047857;font-size:0.78rem;font-weight:700;display:inline-block;',
       text: `Paid • ${pLabel}`,
     }));
   }
   nodes.push(itemsList);
 
   if (o.notes) {
-    nodes.push(el('div', { className: 'notes', text: `Note: ${o.notes}` }));
+    nodes.push(el('div', { className: 'notes', text: `Order note: ${o.notes}` }));
   }
 
   const actions = el('div', { className: 'actions' });
@@ -381,7 +426,6 @@ async function refresh() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const orders = await res.json();
 
-    // New-order detection via composite key
     const newKeys = new Set();
     if (seenOrderKeysInitialized) {
       for (const o of orders) {
@@ -392,14 +436,9 @@ async function refresh() {
     seenOrderKeys = new Set(orders.map(orderKey));
     seenOrderKeysInitialized = true;
 
-    const board = $('board');
-    board.replaceChildren();
-
-    if (orders.length === 0) {
-      board.appendChild(el('div', { className: 'empty', text: 'No active orders.' }));
-    } else {
-      for (const o of orders) board.appendChild(renderOrder(o, newKeys.has(orderKey(o))));
-    }
+    latestOrders = orders;
+    latestNewKeys = newKeys;
+    renderBoard();
 
     const now = new Date().toLocaleTimeString();
     $('status').textContent = `${orders.length} active \u00b7 updated ${now}`;
@@ -413,7 +452,6 @@ async function refresh() {
 let pollTimer = null;
 function startPolling() {
   if (pollTimer) return;
-  // 30s safety net in case socket drops silently
   pollTimer = setInterval(refresh, 30000);
 }
 function stopPolling() {
@@ -421,6 +459,13 @@ function stopPolling() {
 }
 
 // ---------- Boot ----------
+
+document.querySelectorAll('.filter-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    activeFilter = btn.dataset.filter || 'all';
+    renderBoard();
+  });
+});
 
 $('pin-submit').onclick = login;
 $('pin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
@@ -439,7 +484,6 @@ function hideAudioBanner() {
 
 function unlockAudioAndHideBanner() {
   ensureAudio();
-  // Give the context a moment to transition to running, then hide
   setTimeout(() => {
     if (isAudioReady()) {
       hideAudioBanner();
