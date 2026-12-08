@@ -70,17 +70,6 @@ function statusInfo(status) {
   }
 }
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
 function resolveOrderPaymentText(order) {
   const methodLabels = {
     mmqr: 'MMQR',
@@ -99,23 +88,55 @@ function resolveOrderPaymentText(order) {
   return '';
 }
 
+function formatDate(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  const lang = typeof getLang === 'function' ? getLang() : undefined;
+  const dateStr = d.toLocaleDateString(lang, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timeStr = d.toLocaleTimeString(lang, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `${dateStr} · ${timeStr}`;
+}
+
+function drawRoundRect(ctx, x, y, w, h, radius) {
+  const r = Math.max(0, Math.min(radius || 0, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 function buildOverallReceiptCanvas(orders) {
   const tableLabel = $('table-label')?.textContent?.trim() || '';
-  const grandTotal = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const activeOrders = (Array.isArray(orders) ? orders : []).filter(
+    (o) => String(o?.status || '').toLowerCase() !== 'cancelled'
+  );
+  const grandTotal = activeOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
   let lineCount = 0;
-  for (const o of orders) {
-    lineCount += 2;
+  for (const o of activeOrders) {
+    lineCount += 2.3;
     const items = Array.isArray(o.items) ? o.items : [];
     for (const it of items) {
-      lineCount += 1.2;
+      lineCount += 1.25;
       if (Array.isArray(it.options) && it.options.length > 0) lineCount += 0.85;
       if (it.notes) lineCount += 0.85;
     }
   }
 
-  const width = 580;
-  const height = Math.max(440, Math.round(240 + lineCount * 24));
+  const width = 560;
+  const height = Math.max(460, Math.round(280 + lineCount * 24));
   const scale = 2;
 
   const canvas = document.createElement('canvas');
@@ -124,141 +145,203 @@ function buildOverallReceiptCanvas(orders) {
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = '#f1f5f9';
+  // Subtle neutral paper backdrop
+  ctx.fillStyle = '#eef2f6';
   ctx.fillRect(0, 0, width, height);
 
   const pad = 24;
   const cardW = width - pad * 2;
   const cardH = height - pad * 2;
+
+  // Soft card shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  drawRoundRect(ctx, pad, pad, cardW, cardH, 20);
   ctx.fillStyle = '#ffffff';
-  if (typeof drawRoundedRect === 'function') {
-    drawRoundedRect(ctx, pad, pad, cardW, cardH, 16);
-  } else {
-    ctx.rect(pad, pad, cardW, cardH);
-  }
   ctx.fill();
-  ctx.strokeStyle = '#e2e8f0';
+  ctx.restore();
+
+  // Crisp card border
+  drawRoundRect(ctx, pad, pad, cardW, cardH, 20);
   ctx.lineWidth = 1;
+  ctx.strokeStyle = '#e2e8f0';
   ctx.stroke();
 
+  // Top brand accent strip
+  ctx.save();
+  drawRoundRect(ctx, pad, pad, cardW, cardH, 20);
+  ctx.clip();
+  const grad = ctx.createLinearGradient(pad, pad, pad + cardW, pad);
+  grad.addColorStop(0, '#0a58ca');
+  grad.addColorStop(1, '#2563eb');
+  ctx.fillStyle = grad;
+  ctx.fillRect(pad, pad, cardW, 6);
+  ctx.restore();
+
+  const innerX = pad + 26;
+  const innerRight = pad + cardW - 26;
+  let y = pad + 38;
+
+  // Header tag + table pill
   ctx.fillStyle = '#0a58ca';
-  if (typeof drawRoundedRect === 'function') {
-    drawRoundedRect(ctx, pad, pad, cardW, 92, 16);
-  } else {
-    ctx.rect(pad, pad, cardW, 92);
+  ctx.font = '700 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText('OFFICIAL ORDER RECEIPT', innerX, y);
+
+  if (tableLabel) {
+    ctx.font = '700 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+    const pillW = ctx.measureText(tableLabel).width + 20;
+    const pillH = 22;
+    const pillX = innerRight - pillW;
+    const pillY = y - 15;
+    drawRoundRect(ctx, pillX, pillY, pillW, pillH, 999);
+    ctx.fillStyle = '#eff6ff';
+    ctx.fill();
+    ctx.strokeStyle = '#bfdbfe';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0a58ca';
+    ctx.textAlign = 'center';
+    ctx.fillText(tableLabel, pillX + pillW / 2, y);
+    ctx.textAlign = 'left';
   }
-  ctx.fill();
-  ctx.fillRect(pad, pad + 60, cardW, 32);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 22px system-ui, -apple-system, "Segoe UI", sans-serif';
-  ctx.fillText('OVERALL ORDER RECEIPT', pad + 24, pad + 38);
-
-  ctx.font = '500 13px system-ui, -apple-system, "Segoe UI", sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  const subParts = [
-    tableLabel,
-    `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}`,
-    new Date().toLocaleString(),
-  ].filter(Boolean);
-  ctx.fillText(subParts.join('  •  '), pad + 24, pad + 66);
-
-  let y = pad + 118;
-  ctx.fillStyle = '#f8fafc';
-  if (typeof drawRoundedRect === 'function') {
-    drawRoundedRect(ctx, pad + 20, y - 16, cardW - 40, 52, 10);
-  } else {
-    ctx.rect(pad + 20, y - 16, cardW - 40, 52);
-  }
-  ctx.fill();
-
-  ctx.fillStyle = '#64748b';
-  ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
-  ctx.fillText('TOTAL ORDERS', pad + 34, y);
-  ctx.fillText('GRAND TOTAL', pad + 210, y);
-
+  y += 26;
   ctx.fillStyle = '#0f172a';
-  ctx.font = '700 14px system-ui, -apple-system, "Segoe UI", sans-serif';
-  ctx.fillText(String(orders.length), pad + 34, y + 18);
-  ctx.fillStyle = '#0a58ca';
-  ctx.fillText(formatPrice(grandTotal), pad + 210, y + 18);
+  ctx.font = '800 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const titleText = $('restaurant-name')?.textContent?.trim() || document.title || 'Receipt';
+  ctx.fillText(titleText, innerX, y);
 
-  y += 58;
+  y += 20;
+  ctx.fillStyle = '#64748b';
+  ctx.font = '500 12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const metaLine = `${formatDate(new Date().toISOString())}  •  ${activeOrders.length} ${activeOrders.length === 1 ? 'Order' : 'Orders'}`;
+  ctx.fillText(metaLine, innerX, y);
 
-  for (const o of orders) {
+  // Ticket tear-off divider with side notches
+  y += 22;
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.25;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(pad + 12, y);
+  ctx.lineTo(pad + cardW - 12, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  for (const notchX of [pad, pad + cardW]) {
+    ctx.beginPath();
+    ctx.arc(notchX, y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#eef2f6';
+    ctx.fill();
+  }
+
+  y += 28;
+
+  if (activeOrders.length === 0) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 14px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No active orders to bill', width / 2, y + 20);
+    ctx.textAlign = 'left';
+    y += 60;
+  }
+
+  for (const o of activeOrders) {
     const payText = typeof resolveOrderPaymentText === 'function' ? resolveOrderPaymentText(o) : '';
-    const orderMeta = payText
-      ? `Order #${o.id} • ${String(o.status || '').toUpperCase()} • ${payText}`
-      : `Order #${o.id} • ${String(o.status || '').toUpperCase()}`;
+    const statusText = String(o.status || '').toUpperCase();
 
+    // Order group header
     ctx.fillStyle = '#0f172a';
-    ctx.font = '700 13px system-ui, -apple-system, "Segoe UI", sans-serif';
-    ctx.fillText(orderMeta, pad + 24, y);
+    ctx.font = '700 13.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+    const orderHeading = `Order #${o.id}`;
+    ctx.fillText(orderHeading, innerX, y);
+
+    const headingW = ctx.measureText(orderHeading).width;
+    const badgeLabel = payText ? `${statusText} • ${payText}` : statusText;
+    ctx.font = '600 10.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+    const bW = Math.min(innerRight - innerX - headingW - 95, ctx.measureText(badgeLabel).width + 14);
+    if (bW > 36) {
+      drawRoundRect(ctx, innerX + headingW + 10, y - 13, bW, 18, 6);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.fillText(badgeLabel, innerX + headingW + 17, y - 1);
+    }
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#334155';
-    ctx.fillText(formatPrice(o.total || 0), pad + cardW - 24, y);
+    ctx.font = '700 13.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillText(formatPrice(o.total || 0), innerRight, y);
     ctx.textAlign = 'left';
     y += 10;
 
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(pad + 24, y);
-    ctx.lineTo(pad + cardW - 24, y);
+    ctx.moveTo(innerX, y);
+    ctx.lineTo(innerRight, y);
     ctx.stroke();
-    y += 18;
+    y += 20;
 
     const items = Array.isArray(o.items) ? o.items : [];
     for (const it of items) {
       ctx.fillStyle = '#0a58ca';
       ctx.font = '700 13px system-ui, -apple-system, "Segoe UI", sans-serif';
-      ctx.fillText(`${it.qty}×`, pad + 28, y);
+      ctx.fillText(`${it.qty}×`, innerX + 2, y);
 
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#1e293b';
       ctx.font = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif';
-      ctx.fillText(it.name_snapshot || '', pad + 60, y);
+      ctx.fillText(it.name_snapshot, innerX + 34, y);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#334155';
-      ctx.fillText(formatPrice((it.price_snapshot || 0) * (it.qty || 1)), pad + cardW - 24, y);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillText(formatPrice((it.price_snapshot || 0) * (it.qty || 1)), innerRight, y);
       ctx.textAlign = 'left';
-      y += 18;
+      y += 19;
 
       if (Array.isArray(it.options) && it.options.length > 0) {
         ctx.fillStyle = '#64748b';
         ctx.font = '500 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(it.options.map((opt) => opt.choice_name_snapshot).join(' · '), pad + 60, y);
-        y += 16;
+        ctx.fillText(it.options.map((opt) => opt.choice_name_snapshot).join(' · '), innerX + 34, y);
+        y += 17;
       }
+
       if (it.notes) {
         ctx.fillStyle = '#b45309';
         ctx.font = 'italic 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
-        ctx.fillText(`Note: ${it.notes}`, pad + 60, y);
-        y += 16;
+        ctx.fillText(`“${it.notes}”`, innerX + 34, y);
+        y += 17;
       }
     }
-    y += 10;
+
+    y += 14;
   }
 
-  ctx.setLineDash([5, 5]);
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.beginPath();
-  ctx.moveTo(pad + 24, y);
-  ctx.lineTo(pad + cardW - 24, y);
+  // Grand Total highlight box
+  y += 2;
+  drawRoundRect(ctx, innerX - 6, y - 8, cardW - 40, 48, 12);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fill();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.setLineDash([]);
 
-  y += 28;
+  y += 21;
   ctx.fillStyle = '#0f172a';
-  ctx.font = '700 17px system-ui, -apple-system, "Segoe UI", sans-serif';
-  ctx.fillText('GRAND TOTAL', pad + 24, y);
+  ctx.font = '800 15px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText('GRAND TOTAL', innerX + 10, y);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0a58ca';
-  ctx.fillText(formatPrice(grandTotal), pad + cardW - 24, y);
+  ctx.font = '800 18px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.fillText(formatPrice(grandTotal), innerRight - 10, y);
   ctx.textAlign = 'left';
 
-  y += 34;
+  y += 38;
   ctx.fillStyle = '#94a3b8';
   ctx.font = '500 11px system-ui, -apple-system, "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
@@ -268,63 +351,277 @@ function buildOverallReceiptCanvas(orders) {
   return canvas;
 }
 
+(function ensureReceiptModalStyles() {
+  const existing = document.getElementById('receipt-full-slip-style');
+  const s = existing || document.createElement('style');
+  s.id = 'receipt-full-slip-style';
+  s.textContent = `
+    @keyframes receiptSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .floating-orders-bar {
+      position: fixed;
+      z-index: 60;
+      pointer-events: auto;
+    }
+    .floating-orders-bar button,
+    .floating-orders-bar a {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .receipt-modal-backdrop.receipt-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      z-index: 400;
+      background: #eef2f6;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+      pointer-events: auto;
+      animation: receiptSlideUp 0.18s ease-out;
+    }
+    .receipt-fullscreen-card {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      border-radius: 0;
+      background: #eef2f6;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .receipt-fullscreen-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+    .receipt-nav-back {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .receipt-nav-back:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .receipt-fullscreen-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .receipt-table-chip {
+      justify-self: end;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0a58ca;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .receipt-fullscreen-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .receipt-fullscreen-img {
+      width: min(100%, 480px);
+      height: auto;
+      max-height: none;
+      object-fit: contain;
+      display: block;
+      border-radius: 20px;
+    }
+    .receipt-dock {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid #e2e8f0;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      justify-content: center;
+    }
+    .receipt-dock-inner {
+      width: min(100%, 480px);
+      display: flex;
+      gap: 10px;
+    }
+    .receipt-dock-secondary {
+      flex: 0 0 auto;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .receipt-dock-secondary:hover {
+      background: #f8fafc;
+    }
+    .receipt-dock-primary {
+      flex: 1;
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: none;
+      background: #0a58ca;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(10, 88, 202, 0.25);
+      transition: background 0.15s, transform 0.1s;
+    }
+    .receipt-dock-primary:hover {
+      background: #084298;
+    }
+    .receipt-dock-primary:active {
+      transform: scale(0.99);
+    }
+  `;
+  if (!existing) document.head.appendChild(s);
+})();
+
+function makeReceiptSvgIcon(kind) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const path = document.createElementNS(ns, 'path');
+  if (kind === 'back') {
+    path.setAttribute('d', 'M15 18l-6-6 6-6');
+  } else {
+    path.setAttribute('d', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3');
+  }
+  svg.appendChild(path);
+  return svg;
+}
+
 function openOverallReceiptModal(orders) {
-  if (!Array.isArray(orders) || orders.length === 0) return;
-  document.querySelector('.receipt-modal-backdrop')?.remove();
+  try {
+    if (!Array.isArray(orders) || orders.length === 0) return;
+    document.querySelector('.receipt-modal-backdrop')?.remove();
 
-  const canvas = buildOverallReceiptCanvas(orders);
-  const dataUrl = canvas.toDataURL('image/png');
-  const closeModal = () => backdrop.remove();
+    const canvas = buildOverallReceiptCanvas(orders);
+    const dataUrl = canvas.toDataURL('image/png');
+    const closeModal = () => backdrop.remove();
+    const downloadPng = () => {
+      const link = document.createElement('a');
+      link.download = `overall-receipt-${Date.now()}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    };
 
-  const backdrop = el('div', {
-    className: 'receipt-modal-backdrop',
-    style: 'display: flex;',
-    onclick: (e) => {
-      if (e.target === backdrop) closeModal();
-    },
-  }, [
-    el('div', { className: 'receipt-modal-card' }, [
-      el('div', { className: 'receipt-modal-head' }, [
-        el('h2', { text: t('status.overall_receipt') }),
-        el('button', {
-          type: 'button',
-          className: 'receipt-close-btn',
-          text: '✕',
-          onclick: closeModal,
-        }),
-      ]),
-      el('div', { className: 'receipt-preview-body' }, [
-        el('img', {
-          className: 'receipt-preview-img',
-          src: dataUrl,
-          alt: 'Overall receipt preview',
-        }),
-      ]),
-      el('div', { className: 'receipt-modal-actions' }, [
-        el('button', {
-          type: 'button',
-          className: 'receipt-btn secondary',
-          text: 'Close',
-          onclick: closeModal,
-        }),
-        el('button', {
-          type: 'button',
-          className: 'receipt-btn',
-          text: t('status.download_png'),
-          onclick: () => {
-            const link = document.createElement('a');
-            link.download = `overall-receipt-${Date.now()}.png`;
-            link.href = dataUrl;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-          },
-        }),
-      ]),
-    ]),
-  ]);
+    const tableText = $('table-label')?.textContent?.trim() || '';
 
-  document.body.appendChild(backdrop);
+    const backdrop = el('div', {
+      className: 'receipt-modal-backdrop receipt-fullscreen',
+    }, [
+      el('div', { className: 'receipt-fullscreen-card' }, [
+        el('div', { className: 'receipt-fullscreen-bar' }, [
+          el('button', {
+            type: 'button',
+            className: 'receipt-nav-back',
+            onclick: closeModal,
+          }, [
+            makeReceiptSvgIcon('back'),
+            el('span', { text: 'Back to Orders' }),
+          ]),
+          el('h2', {
+            className: 'receipt-fullscreen-title',
+            text: t('status.overall_receipt'),
+          }),
+          tableText
+            ? el('span', { className: 'receipt-table-chip', text: tableText })
+            : el('span'),
+        ]),
+        el('div', { className: 'receipt-fullscreen-body' }, [
+          el('img', {
+            className: 'receipt-fullscreen-img',
+            src: dataUrl,
+            alt: 'Overall receipt preview',
+          }),
+        ]),
+        el('div', { className: 'receipt-dock' }, [
+          el('div', { className: 'receipt-dock-inner' }, [
+            el('button', {
+              type: 'button',
+              className: 'receipt-dock-secondary',
+              text: 'Back to Orders',
+              onclick: closeModal,
+            }),
+            el('button', {
+              type: 'button',
+              className: 'receipt-dock-primary',
+              onclick: downloadPng,
+            }, [
+              makeReceiptSvgIcon('download'),
+              el('span', { text: t('status.download_png') }),
+            ]),
+          ]),
+        ]),
+      ]),
+    ]);
+
+    document.body.appendChild(backdrop);
+  } catch (err) {
+    console.error('[receipt] failed to open full-screen receipt:', err);
+    alert(`Receipt error: ${err?.message || err}`);
+  }
 }
 
 function renderOrderCard(order, token) {
