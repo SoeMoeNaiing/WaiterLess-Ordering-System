@@ -5,7 +5,7 @@ const io = window.io;
 
 const $ = (id) => document.getElementById(id);
 
-const TAB_ORDER = ['dashboard', 'tables', 'sessions', 'menu', 'live', 'orders', 'settings'];
+const TAB_ORDER = ['dashboard', 'tables', 'sessions', 'menu', 'live', 'orders', 'reports', 'settings'];
 const PAGE_TITLES = {
   dashboard: 'admin.tab_dashboard',
   tables:    'admin.tab_tables',
@@ -13,6 +13,7 @@ const PAGE_TITLES = {
   menu:      'admin.tab_menu',
   live:      'admin.tab_live',
   orders:    'admin.tab_orders',
+  reports:   'reports.nav_link',
   settings:  'admin.tab_settings',
 };
 
@@ -1974,4 +1975,103 @@ $('live-refresh')?.addEventListener('click', () => refreshLive());
       }
     });
   }
+})();
+
+
+(function wireAdminReportsTab() {
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-tab="reports"]');
+    if (!btn) return;
+    const frame = document.getElementById('admin-reports-frame');
+    if (frame && frame.dataset.src && frame.getAttribute('src') === 'about:blank') {
+      frame.setAttribute('src', frame.dataset.src);
+    }
+  });
+})();
+
+
+(function wireReportsPanelActivation() {
+  function activateReportsPanel() {
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.tab === 'reports');
+    });
+    document.querySelectorAll('.panel').forEach((panel) => {
+      const isTarget = panel.dataset.panel === 'reports';
+      panel.classList.toggle('active', isTarget);
+      if (isTarget) panel.style.display = '';
+    });
+    const titleEl = document.getElementById('page-title');
+    if (titleEl && typeof t === 'function') {
+      titleEl.textContent = t('reports.nav_link');
+    }
+    const frame = document.getElementById('admin-reports-frame');
+    if (frame && frame.dataset.src && frame.getAttribute('src') === 'about:blank') {
+      frame.setAttribute('src', frame.dataset.src);
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.tab[data-tab="reports"]');
+    if (!btn) return;
+    activateReportsPanel();
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+    if (ev.key === '8' && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      activateReportsPanel();
+    }
+  });
+})();
+
+
+(function syncReportTabLabel() {
+  function refreshReportLabel() {
+    document.querySelectorAll('[data-i18n="reports.nav_link"]').forEach((el) => {
+      if (typeof t === 'function') {
+        const val = t('reports.nav_link');
+        if (val && val !== 'reports.nav_link') el.textContent = val;
+      }
+    });
+  }
+  window.addEventListener('DOMContentLoaded', () => setTimeout(refreshReportLabel, 120));
+  document.addEventListener('change', (ev) => {
+    if (ev.target && ev.target.matches('select[data-lang], #lang-select, [id*="lang"]')) {
+      setTimeout(refreshReportLabel, 120);
+    }
+  });
+})();
+
+
+(function wireTableServiceAlerts() {
+  function showServiceToast(msg) {
+    let box = document.getElementById('admin-service-toast');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'admin-service-toast';
+      box.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:340px;';
+      document.body.appendChild(box);
+    }
+    const item = document.createElement('div');
+    item.style.cssText = 'background:#052c65;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 8px 20px rgba(5,44,101,0.25);font-size:13px;font-weight:600;';
+    item.textContent = msg;
+    box.appendChild(item);
+    setTimeout(() => item.remove(), 6000);
+  }
+
+  function attachSocketListener() {
+    const sock = window.socket || window.adminSocket;
+    if (!sock || typeof sock.on !== 'function' || sock._hasServiceReqHook) return;
+    sock._hasServiceReqHook = true;
+    sock.on('table:service_request', (payload) => {
+      const tLabel = payload?.tableNumber ? `Table ${payload.tableNumber}` : `Table #${payload?.tableId || ''}`;
+      const text = payload?.type === 'request_bill'
+        ? `${tLabel} requested bill (Counter Pay)`
+        : `${tLabel} called waiter`;
+      showServiceToast(text);
+      if (typeof refresh === 'function') refresh();
+    });
+  }
+
+  setInterval(attachSocketListener, 800);
 })();

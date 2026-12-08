@@ -55,6 +55,7 @@
         <button class="tab" data-tab="menu"><svg class="tab-icon"><use href="/shared/icons.svg#utensils"/></svg><span class="tab-key">4</span> <span data-i18n="admin.tab_menu">Menu</span></button>
         <button class="tab" data-tab="live"><svg class="tab-icon"><use href="/shared/icons.svg#list"/></svg><span class="tab-key">5</span> <span data-i18n="admin.tab_live">Live orders</span> <span class="tab-badge" id="live-badge" style="display:none;">0</span></button>
         <button class="tab" data-tab="orders"><svg class="tab-icon"><use href="/shared/icons.svg#clock"/></svg><span class="tab-key">6</span> <span data-i18n="admin.tab_orders">Order history</span></button>
+        <button class="tab" data-tab="reports"><svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span class="tab-key">8</span> <span data-i18n="reports.nav_link">Reports</span></button>
         <button class="tab" data-tab="settings"><svg class="tab-icon"><use href="/shared/icons.svg#settings"/></svg><span class="tab-key">7</span> <span data-i18n="admin.tab_settings">Settings</span></button>
       </nav>
       <div class="sidebar-hint">
@@ -431,7 +432,18 @@
 
       </section>
 
-    </main>
+    
+      <section class="panel" data-panel="reports">
+        <div class="card" style="padding:0; overflow:hidden; min-height:72vh;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border, #e5e7eb);">
+            <span style="display:inline-flex;align-items:center;gap:8px;"><svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><strong data-i18n="reports.heading">Reports &amp; Analytics</strong></span>
+            <a class="btn btn-sm" href="/admin/reports.html" target="_blank" rel="noopener" data-i18n="reports.open_full">Open Full View</a>
+          </div>
+          <iframe id="admin-reports-frame" src="about:blank" data-src="/admin/reports.html?embedded=1" title="Reports" style="width:100%; height:76vh; border:0; display:block;"></iframe>
+        </div>
+      </section>
+
+</main>
   </section>
 
   <div id="help-modal" class="modal">

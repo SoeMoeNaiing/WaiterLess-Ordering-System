@@ -1,3 +1,9 @@
+
+const inflightKitchenOrders = new Set();
+window.addEventListener('unhandledrejection', (ev) => {
+  console.warn('[kitchen] handled async rejection:', ev.reason);
+});
+
 import { io } from '/socket.io/socket.io.esm.min.js';
 import { t, initI18n } from '/i18n/i18n.js';
 

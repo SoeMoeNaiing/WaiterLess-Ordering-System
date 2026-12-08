@@ -112,12 +112,20 @@ export function kitchenRouter({ db }) {
     }
 
     const existing = db
-      .prepare('SELECT id, session_ended_at FROM orders WHERE id = ?')
+      .prepare('SELECT id, status, payment_status, session_ended_at FROM orders WHERE id = ?')
       .get(id);
     if (!existing) return res.status(404).json({ error: 'order not found' });
     if (existing.session_ended_at) {
       return res.status(410).json({ error: 'order session has ended' });
     }
+
+    const ALLOWED_TRANSITIONS = {
+      placed: new Set(['placed', 'preparing', 'ready', 'cancelled']),
+      preparing: new Set(['preparing', 'ready', 'served', 'cancelled']),
+      ready: new Set(['ready', 'served', 'cancelled']),
+      served: new Set(['served']),
+      cancelled: new Set(['cancelled']),
+    };
 
     const body = req.body ?? {};
     const updates = {};
@@ -126,6 +134,17 @@ export function kitchenRouter({ db }) {
       if (!ALL_STATUSES.includes(body.status)) {
         return res.status(400).json({
           error: `status must be one of: ${ALL_STATUSES.join(', ')}`,
+        });
+      }
+      const allowedNext = ALLOWED_TRANSITIONS[existing.status] || new Set();
+      if (!allowedNext.has(body.status)) {
+        return res.status(409).json({
+          error: `cannot transition order from ${existing.status} to ${body.status}`,
+        });
+      }
+      if (body.status === 'cancelled' && existing.payment_status === 'paid') {
+        return res.status(409).json({
+          error: 'paid order cannot be cancelled from kitchen',
         });
       }
       updates.status = body.status;

@@ -14,6 +14,7 @@ import { adminUploadRouter } from './routes/admin.upload.js';
 import { adminSettingsRouter } from './routes/admin.settings.js';
 import { adminOrdersRouter } from './routes/admin.orders.js';
 import { adminDashboardRouter } from './routes/admin.dashboard.js';
+import { adminReportsRouter } from './routes/admin.reports.js';
 import { publicSettingsRouter } from './routes/public.settings.js';
 import { customerRouter } from './routes/customer.js';
 import { kitchenRouter } from './routes/kitchen.js';
@@ -99,6 +100,7 @@ export function createApp({ db } = {}) {
     app.use('/api/admin/settings', requireAdmin, adminSettingsRouter({ db }));
     app.use('/api/admin/orders', requireAdmin, adminOrdersRouter({ db }));
     app.use('/api/admin/dashboard', requireAdmin, adminDashboardRouter({ db }));
+    app.use('/api/admin/reports', requireAdmin, adminReportsRouter({ db }));
 
     // Customer (no auth — token in URL is the credential)
     app.use(customerRouter({ db, orderRateLimit }));

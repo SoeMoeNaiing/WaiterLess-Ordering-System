@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="reports.page_title">Sales & Analytics Reports</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/reports.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" id="back-admin-link" href="/admin/" data-i18n="reports.back_admin">← Admin</a>
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <line x1="4" y1="20" x2="20" y2="20"/>
+        <rect x="6" y="11" width="3" height="6" rx="1"/>
+        <rect x="11" y="7" width="3" height="10" rx="1"/>
+        <rect x="16" y="4" width="3" height="13" rx="1"/>
+      </svg>
+      <span data-i18n="reports.heading">Reports & Analytics</span>
+    </div>
+    <div class="top-actions">
+      <select id="lang-select" class="lang-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="my">မြန်မာ</option>
+      </select>
+      <button id="export-csv-btn" type="button" class="btn btn-primary" data-i18n="reports.download_csv">Export CSV</button>
+      <button id="print-btn" type="button" class="btn" data-i18n="reports.print_report">Print / PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="toolbar-card">
+      <div class="range-group no-print" role="group" aria-label="Date range">
+        <button type="button" class="range-btn" data-range="today" data-i18n="reports.range_today">Today</button>
+        <button type="button" class="range-btn active" data-range="7d" data-i18n="reports.range_7d">Last 7 Days</button>
+        <button type="button" class="range-btn" data-range="30d" data-i18n="reports.range_30d">Last 30 Days</button>
+        <button type="button" class="range-btn" data-range="custom" data-i18n="reports.range_custom">Custom</button>
+      </div>
+
+      <div class="custom-dates no-print" id="custom-dates" style="display:none;">
+        <input type="date" id="from-date" />
+        <span>–</span>
+        <input type="date" id="to-date" />
+        <button type="button" id="apply-custom-btn" class="btn" data-i18n="reports.apply">Apply</button>
+      </div>
+
+      <div class="toolbar-right">
+        <span class="card-meta" id="period-label">—</span>
+        <button id="embedded-csv-btn" type="button" class="btn btn-primary no-print" style="display:none;" data-i18n="reports.download_csv">Export CSV</button>
+        <button id="embedded-print-btn" type="button" class="btn no-print" style="display:none;" data-i18n="reports.print_report">Print / PDF</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="reports.kpi_revenue">Gross Revenue</div>
+        <div class="kpi-value" id="kpi-revenue">—</div>
+        <div class="kpi-sub" id="kpi-period-sub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="reports.kpi_orders">Orders</div>
+        <div class="kpi-value" id="kpi-orders">—</div>
+        <div class="kpi-sub" id="kpi-paid-sub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="reports.kpi_aov">Avg. Order Value</div>
+        <div class="kpi-value" id="kpi-aov">—</div>
+        <div class="kpi-sub" data-i18n="reports.kpi_aov_sub">Mean ticket in range</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="reports.kpi_items">Units Sold</div>
+        <div class="kpi-value" id="kpi-items">—</div>
+        <div class="kpi-sub" data-i18n="reports.kpi_items_sub">Total menu items served</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="reports.chart_trend">Revenue Trajectory</h2>
+          <span class="card-meta" id="trend-meta">—</span>
+        </div>
+        <div class="chart-wrap" id="trend-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="reports.chart_payments">Payment Mix</h2>
+          <span class="card-meta" data-i18n="reports.by_revenue">Share by value</span>
+        </div>
+        <div class="bar-list" id="payment-bars"></div>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="reports.top_items">Top Menu Items</h2>
+          <span class="card-meta" data-i18n="reports.top_8">Top 8</span>
+        </div>
+        <div id="top-items-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="reports.top_tables">Top Tables</h2>
+          <span class="card-meta" data-i18n="reports.top_8">Top 8</span>
+        </div>
+        <div id="top-tables-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="chart-tooltip" id="chart-tooltip"></div>
+
+  <script type="module">
+    import { initI18n, t, getLang, setLang, applyTranslations } from '/i18n/i18n.js';
+    window.i18n = { initI18n, t, getLang, setLang, applyTranslations };
+    window.t = t;
+    window.applyTranslations = applyTranslations;
+    document.dispatchEvent(new CustomEvent('reports:i18n-ready'));
+  </script>
+  <script src="/admin/reports.js"></script>
+</body>
+</html>

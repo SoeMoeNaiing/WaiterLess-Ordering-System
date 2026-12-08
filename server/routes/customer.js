@@ -504,6 +504,42 @@ export function customerRouter({ db, orderRateLimit }) {
   res.json({ order: loaded.order, items: loaded.items, paid: true });
 });
 
+router.post('/api/customer/orders/:id/cancel', (req, res) => {
+const orderId = Number(req.params.id);
+if (!Number.isInteger(orderId) || orderId <= 0) {
+  return res.status(400).json({ error: 'invalid order id' });
+}
+
+const { token } = req.body ?? {};
+const { table, error } = findTableByToken(db, token);
+if (error === 'notfound') return res.status(404).json({ error: 'table not found' });
+if (error === 'inactive') return res.status(410).json({ error: 'table inactive' });
+if (error) return res.status(400).json({ error: 'token is required' });
+
+const existing = db.prepare('SELECT * FROM orders WHERE id = ? AND table_id = ?').get(orderId, table.id);
+if (!existing) return res.status(404).json({ error: 'order not found' });
+if (existing.payment_status === 'paid') {
+  return res.status(409).json({ error: 'paid order cannot be cancelled' });
+}
+if (existing.status === 'cancelled') {
+  return res.json({ cancelled: true, orderId });
+}
+
+db.prepare(
+  `UPDATE orders
+      SET status = 'cancelled',
+          updated_at = CURRENT_TIMESTAMP
+    WHERE id = ? AND payment_status != 'paid'`
+).run(orderId);
+
+const io = getIO();
+if (io) {
+  io.to(`order-${orderId}`).emit('order:updated', { orderId });
+}
+
+res.json({ cancelled: true, orderId });
+});
+
   router.get('/api/customer/orders', (req, res) => {
     const { table, error } = findTableByToken(db, req.query.token);
     if (error === 'notfound') return res.status(404).json({ error: 'table not found' });

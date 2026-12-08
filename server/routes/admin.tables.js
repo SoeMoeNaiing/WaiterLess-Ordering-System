@@ -206,5 +206,21 @@ export function adminTablesRouter({ db }) {
     }
   });
 
+  
+  router.post('/:id/clear-requests', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'invalid table id' });
+    }
+    db.prepare(
+      'UPDATE tables SET waiter_requested_at = NULL, bill_requested_at = NULL WHERE id = ?'
+    ).run(id);
+    const updated = db.prepare('SELECT * FROM tables WHERE id = ?').get(id);
+    if (!updated) return res.status(404).json({ error: 'table not found' });
+    const io = getIO();
+    if (io) io.to('admin').emit('table:activity', { tableId: id, lastActivityAt: updated.last_activity_at });
+    return res.json(updated);
+  });
+
   return router;
 }

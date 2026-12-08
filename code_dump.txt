@@ -13865,7 +13865,7 @@ test('order history keeps the original price after a menu price change', () => {
 ==================== tests/migrations.seed.test.js ====================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDb } from '../server/db.js';
+import { createDb } from sudo firewall-cmd --get-active-zones && sudo firewall-cmd --list-all'../server/db.js';
 
 const fresh = () => createDb(':memory:', { quiet: true });
 
@@ -13882,7 +13882,7 @@ test('seeded admin_pin exists with default value', () => {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get('admin_pin');
   assert.ok(row, 'admin_pin row should exist');
   assert.equal(row.value, '1234');
-  db.close();
+  db.close();sudo firewall-cmd --get-active-zones && sudo firewall-cmd --list-all
 });
 
 test('seeded restaurant_name and currency exist', () => {
@@ -13908,7 +13908,7 @@ test('updating admin_pin and re-running migrations does not overwrite it', () =>
 });
 
 ==================== tests/migrations.tables.test.js ====================
-import { test } from 'node:test';
+import { test } from 'node:test';sudo firewall-cmd --get-active-zones && sudo firewall-cmd --list-all
 import assert from 'node:assert/strict';
 import { createDb } from '../server/db.js';
 
