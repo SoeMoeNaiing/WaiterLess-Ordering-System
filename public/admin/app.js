@@ -1583,7 +1583,9 @@ function wireButtons() {
     btnPrintSel.onclick = () => {
       const ids = getSelectedTableIds();
       if (ids.length === 0) return;
-      window.open(`/admin/print.html?ids=${ids.join(',')}`, '_blank');
+      const printUrl = `/admin/print.html?ids=${ids.map((x) => encodeURIComponent(String(x))).join(',')}`;
+      const win = window.open(printUrl, '_blank');
+      if (!win) window.location.href = printUrl;
     };
   }
 }

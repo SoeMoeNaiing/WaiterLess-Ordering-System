@@ -1,99 +1,655 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title data-i18n="print.page_title">Print QR codes</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: "Noto Sans Myanmar", "Padauk", system-ui, -apple-system, "Segoe UI", sans-serif; margin: 1rem; color: #000; }
-    .toolbar { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1.5rem; padding: 0.75rem; background: #f0f4ff; border-radius: 8px; }
-    .toolbar h1 { margin: 0; font-size: 1.1rem; }
-    .toolbar button { font: inherit; padding: 0.5rem 1rem; border: 1px solid #0a58ca; background: #0a58ca; color: #fff; border-radius: 6px; cursor: pointer; }
-    .toolbar .muted { color: #555; font-size: 0.9rem; margin-left: auto; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
-    .card { border: 2px dashed #999; border-radius: 8px; padding: 1rem; text-align: center; page-break-inside: avoid; break-inside: avoid; }
-    .card .table-name { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.25rem; }
-    .card .table-label { font-size: 0.85rem; color: #666; margin-bottom: 0.75rem; }
-    .card img { width: 200px; height: 200px; display: block; margin: 0 auto 0.75rem; }
-    .card .hint { font-size: 0.7rem; color: #888; word-break: break-all; font-family: ui-monospace, monospace; }
-    .card .callout { font-size: 0.75rem; color: #333; margin-top: 0.5rem; }
-    @media print {
-      body { margin: 0.5cm; }
-      .toolbar { display: none; }
-      .card { border: 1px solid #ccc; }
-      .grid { gap: 0.6cm; }
-    }
-  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Padauk:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0a58ca;
+      --accent-hover: #084298;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Myanmar", "Padauk", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .customizer {
+      max-width: 1180px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+    .customizer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .field input,
+    .field select {
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(10, 88, 202, 0.12);
+    }
+
+    .grid {
+      max-width: 1180px;
+      margin: 18px auto 40px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .card-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .preview-wrap {
+      border-radius: 14px;
+      overflow: hidden;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .preview-img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-label-input {
+      flex: 1;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #f8fafc;
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12.5px;
+      border-radius: 9px;
+    }
+
+    .state-box {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar, .customizer, .card-meta { display: none !important; }
+      .grid {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      .card-item {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        break-inside: avoid;
+      }
+      .preview-wrap {
+        border: none;
+        background: transparent;
+      }
+      .preview-img {
+        border-radius: 12px;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="toolbar">
-    <h1 id="print-title" data-i18n="print.heading">QR codes</h1>
-    <button onclick="window.print()" data-i18n="print.btn">Print</button>
-    <a href="/admin/#tables" style="color:#0a58ca;" data-i18n="print.back">← Back</a>
-    <span class="muted" id="count"></span>
+    <div class="toolbar-left">
+      <a class="btn" href="/admin/#tables" data-i18n="print.back">← Back</a>
+      <h1 id="print-title" data-i18n="print.heading">QR codes</h1>
+      <span class="count-pill" id="count-pill">0</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-primary" id="download-all-btn">Download All PNG</button>
+      <button type="button" class="btn" onclick="window.print()" data-i18n="print.btn">Print</button>
+    </div>
   </div>
 
-  <div class="grid" id="grid"><p data-i18n="print.loading">Loading…</p></div>
+  <section class="customizer">
+    <div class="customizer-card">
+      <div class="field">
+        <label for="design-select">Card Design</label>
+        <select id="design-select">
+          <option value="classic_blue">Classic Blue (#0a58ca)</option>
+          <option value="minimal_thermal">Minimal Thermal Slip</option>
+          <option value="dark_brutalist">Dark Neo-Brutalist</option>
+          <option value="warm_bistro">Warm Bistro Gold</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="brand-name-input">Restaurant / Brand Name</label>
+        <input id="brand-name-input" type="text" placeholder="e.g. WaiterLess Bistro" />
+      </div>
+      <div class="field">
+        <label for="custom-note-input">Optional Note / Tagline</label>
+        <input id="custom-note-input" type="text" placeholder="Scan QR to order & call waiter" />
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn" id="reset-custom-btn">Reset Defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="grid" id="grid">
+    <div class="state-box" data-i18n="print.loading">Loading…</div>
+  </main>
 
   <script type="module">
-    import { t, initI18n } from '/i18n/i18n.js';
-    await initI18n();
+    import { initI18n, t as i18nT, applyTranslations } from '/i18n/i18n.js';
 
-    async function boot() {
-      const grid = document.getElementById('grid');
-      const idsParam = new URLSearchParams(location.search).get('ids');
-      const selectedIds = idsParam ? new Set(idsParam.split(',').map((s) => Number(s))) : null;
-      if (selectedIds) {
-        const title = document.getElementById('print-title');
-        if (title) title.textContent = t('print.heading_selected');
+    const tr = (key, params, fallback = '') => {
+      if (typeof i18nT === 'function') {
+        const out = i18nT(key, params);
+        if (out && out !== key) return out;
+      }
+      if (fallback) {
+        return Object.entries(params || {}).reduce(
+          (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
+          fallback
+        );
+      }
+      return key;
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    let tablesData = [];
+    let defaultRestaurantName = 'Table QR';
+    let customLabels = {};
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = (err) => reject(err);
+        img.src = src;
+      });
+    }
+
+    const DESIGNS = {
+      classic_blue: {
+        outerBg: '#eef2f6',
+        cardBg: '#ffffff',
+        border: '#e2e8f0',
+        topBar: '#0a58ca',
+        accent: '#0a58ca',
+        badgeBg: '#eff6ff',
+        badgeBorder: '#bfdbfe',
+        badgeText: '#0a58ca',
+        titleColor: '#0f172a',
+        mutedColor: '#64748b',
+        qrBoxBg: '#ffffff',
+        qrBoxBorder: '#dbeafe',
+        noteColor: '#1e3a8a',
+        dashed: true,
+      },
+      minimal_thermal: {
+        outerBg: '#f8fafc',
+        cardBg: '#ffffff',
+        border: '#cbd5e1',
+        topBar: '#0f172a',
+        accent: '#0f172a',
+        badgeBg: '#f1f5f9',
+        badgeBorder: '#cbd5e1',
+        badgeText: '#0f172a',
+        titleColor: '#0f172a',
+        mutedColor: '#475569',
+        qrBoxBg: '#ffffff',
+        qrBoxBorder: '#e2e8f0',
+        noteColor: '#334155',
+        dashed: true,
+      },
+      dark_brutalist: {
+        outerBg: '#090d16',
+        cardBg: '#111827',
+        border: '#2563eb',
+        topBar: '#0a58ca',
+        accent: '#60a5fa',
+        badgeBg: 'rgba(10, 88, 202, 0.22)',
+        badgeBorder: '#3b82f6',
+        badgeText: '#93c5fd',
+        titleColor: '#f8fafc',
+        mutedColor: '#94a3b8',
+        qrBoxBg: '#ffffff',
+        qrBoxBorder: '#3b82f6',
+        noteColor: '#e2e8f0',
+        dashed: false,
+      },
+      warm_bistro: {
+        outerBg: '#f5f0e8',
+        cardBg: '#fffdf9',
+        border: '#e5d5bc',
+        topBar: '#b45309',
+        accent: '#b45309',
+        badgeBg: '#fef3c7',
+        badgeBorder: '#fcd34d',
+        badgeText: '#92400e',
+        titleColor: '#1c1917',
+        mutedColor: '#78716c',
+        qrBoxBg: '#ffffff',
+        qrBoxBorder: '#fde68a',
+        noteColor: '#78350f',
+        dashed: true,
+      },
+    };
+
+    async function renderTableCardCanvas(tableObj, qrImg) {
+      const designKey = $('design-select')?.value || 'classic_blue';
+      const theme = DESIGNS[designKey] || DESIGNS.classic_blue;
+      const brandName = ($('brand-name-input')?.value || '').trim() || defaultRestaurantName;
+      const customLabel = customLabels[tableObj.id] ?? tr('print.table_label', { table: tableObj.table_number }, `Table ${tableObj.table_number}`);
+      const noteText = ($('custom-note-input')?.value || '').trim() || tr('print.scan_to_order', {}, 'Scan to order');
+
+      const w = 520;
+      const h = 680;
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = theme.outerBg;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 22;
+      const cw = w - pad * 2;
+      const ch = h - pad * 2;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.10)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 8;
+      drawRoundRect(ctx, pad, pad, cw, ch, 20);
+      ctx.fillStyle = theme.cardBg;
+      ctx.fill();
+      ctx.restore();
+
+      drawRoundRect(ctx, pad, pad, cw, ch, 20);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = theme.border;
+      ctx.stroke();
+
+      ctx.save();
+      drawRoundRect(ctx, pad, pad, cw, ch, 20);
+      ctx.clip();
+      ctx.fillStyle = theme.topBar;
+      ctx.fillRect(pad, pad, cw, 8);
+      ctx.restore();
+
+      let y = pad + 40;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = theme.mutedColor;
+      ctx.font = '700 12px "Noto Sans Myanmar", "Padauk", system-ui, sans-serif';
+      ctx.fillText(brandName.toUpperCase(), w / 2, y);
+
+      y += 38;
+      ctx.fillStyle = theme.titleColor;
+      ctx.font = '800 30px "Noto Sans Myanmar", "Padauk", system-ui, sans-serif';
+      ctx.fillText(customLabel, w / 2, y);
+
+      if (theme.dashed) {
+        y += 22;
+        ctx.save();
+        ctx.strokeStyle = theme.border;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pad + 24, y);
+        ctx.lineTo(pad + cw - 24, y);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        y += 18;
       }
 
-      try {
-        const res = await fetch('/api/admin/tables');
-        if (res.status === 401) {
-          grid.innerHTML = `<p>${escapeHtml(t('print.login_required'))}</p>`;
-          return;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        let tables = await res.json();
+      const qrBoxSize = 310;
+      const qrBoxX = (w - qrBoxSize) / 2;
+      const qrBoxY = y + 12;
 
-        if (selectedIds) tables = tables.filter((t) => selectedIds.has(t.id));
-          tables = tables.filter((t) => Boolean(t.is_active));
+      drawRoundRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 16);
+      ctx.fillStyle = theme.qrBoxBg;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = theme.qrBoxBorder;
+      ctx.stroke();
 
-        if (tables.length === 0) {
-          grid.innerHTML = `<p>${escapeHtml(t('print.no_tables'))}</p>`;
-          return;
-        }
+      const imgPad = 18;
+      ctx.drawImage(
+        qrImg,
+        qrBoxX + imgPad,
+        qrBoxY + imgPad,
+        qrBoxSize - imgPad * 2,
+        qrBoxSize - imgPad * 2
+      );
 
-        document.getElementById('count').textContent =
-          t('print.table_count', { count: tables.length });
+      y = qrBoxY + qrBoxSize + 34;
+      ctx.fillStyle = theme.noteColor;
+      ctx.font = '700 16px "Noto Sans Myanmar", "Padauk", system-ui, sans-serif';
+      ctx.fillText(noteText.slice(0, 64), w / 2, y);
 
-        grid.innerHTML = '';
-        for (const t of tables) {
-          const url = `${window.location.origin}/t/${t.qr_token}`;
-          const card = document.createElement('div');
-          card.className = 'card';
-          card.innerHTML = `
-            <div class="table-name">${escapeHtml(t.table_number)}</div>
-            ${t.label ? `<div class="table-label">${escapeHtml(t.label)}</div>` : ''}
-            <img src="/api/admin/tables/${t.id}/qr.png?size=400&v=${encodeURIComponent(t.qr_token)}" alt="${escapeHtml(t('print.qr_alt', { table: t.table_number }))}" />
-            <div class="callout">${escapeHtml(t('print.scan_to_order'))}</div>
-            <div class="hint">${escapeHtml(url)}</div>
-          `;
-          grid.appendChild(card);
-        }
-      } catch (e) {
-        grid.innerHTML = `<p>${escapeHtml(t('print.error_prefix', { msg: e.message }))}</p>`;
+      y += 28;
+      ctx.fillStyle = theme.mutedColor;
+      ctx.font = '500 12px "Noto Sans Myanmar", "Padauk", system-ui, sans-serif';
+      ctx.fillText(`#${tableObj.table_number}`, w / 2, y);
+
+      return canvas;
+    }
+
+    function downloadDataUrl(filename, dataUrl) {
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function renderCards() {
+      const grid = $('grid');
+      if (!tablesData.length) return;
+
+      const itemsWithImgs = await Promise.all(
+        tablesData.map(async (tbl) => {
+          const qrUrl = `/api/admin/tables/${tbl.id}/qr.png?size=400&v=${encodeURIComponent(tbl.qr_token)}`;
+          const qrImg = await loadImage(qrUrl);
+          const canvas = await renderTableCardCanvas(tbl, qrImg);
+          const dataUrl = canvas.toDataURL('image/png');
+          return { tbl, dataUrl };
+        })
+      );
+
+      grid.innerHTML = '';
+      for (const { tbl, dataUrl } of itemsWithImgs) {
+        const card = document.createElement('div');
+        card.className = 'card-item';
+
+        const previewWrap = document.createElement('div');
+        previewWrap.className = 'preview-wrap';
+        const img = document.createElement('img');
+        img.className = 'preview-img';
+        img.src = dataUrl;
+        img.alt = tr('print.qr_alt', { table: tbl.table_number }, `QR code for Table ${tbl.table_number}`);
+        previewWrap.appendChild(img);
+
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+
+        const labelInput = document.createElement('input');
+        labelInput.type = 'text';
+        labelInput.className = 'card-label-input';
+        labelInput.value = customLabels[tbl.id] ?? tr('print.table_label', { table: tbl.table_number }, `Table ${tbl.table_number}`);
+        labelInput.addEventListener('change', () => {
+          customLabels[tbl.id] = labelInput.value;
+          renderCards();
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'btn btn-primary btn-sm';
+        dlBtn.textContent = 'Download PNG';
+        dlBtn.addEventListener('click', () => {
+          const slug = String(tbl.table_number || tbl.id).replace(/[^a-zA-Z0-9_-]+/g, '-');
+          downloadDataUrl(`table-${slug}-qr.png`, dataUrl);
+        });
+
+        actions.appendChild(dlBtn);
+        meta.appendChild(labelInput);
+        meta.appendChild(actions);
+
+        card.appendChild(previewWrap);
+        card.appendChild(meta);
+        grid.appendChild(card);
       }
     }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-      })[c]);
+    async function boot() {
+      await initI18n();
+      applyTranslations();
+
+      try {
+        const settings = await fetch('/api/public/settings').then((r) => r.json()).catch(() => ({}));
+        if (settings?.restaurant_name) {
+          defaultRestaurantName = settings.restaurant_name;
+          if ($('brand-name-input') && !$('brand-name-input').value) {
+            $('brand-name-input').value = settings.restaurant_name;
+          }
+        }
+      } catch {}
+
+      const params = new URLSearchParams(window.location.search);
+      const idsParam = params.get('ids');
+      const rawTokens = idsParam
+        ? idsParam.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+      const selectedIdSet = idsParam ? new Set(rawTokens.map((x) => String(x))) : null;
+
+      const title = $('print-title');
+      if (title && selectedIdSet) {
+        title.textContent = tr('print.heading_selected', {}, 'Selected Table QR Codes');
+      }
+
+      const grid = $('grid');
+      try {
+        const res = await fetch('/api/admin/tables');
+        if (res.status === 401) {
+          grid.innerHTML = `<div class="state-box">${escapeHtml(tr('print.login_required', {}, 'Please log in first.'))}</div>`;
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        let tables = Array.isArray(data) ? data : (data.tables || []);
+        if (selectedIdSet) {
+          tables = tables.filter((item) => selectedIdSet.has(String(item.id)) || selectedIdSet.has(String(item.table_number)));
+        }
+
+        if ($('count-pill')) {
+          $('count-pill').textContent = tr('print.table_count', { count: tables.length }, `${tables.length} tables`);
+        }
+
+        if (!tables.length) {
+          grid.innerHTML = `<div class="state-box">${escapeHtml(tr('print.no_tables', {}, 'No tables found.'))}</div>`;
+          return;
+        }
+
+        tablesData = tables;
+        await renderCards();
+      } catch (e) {
+        grid.innerHTML = `<div class="state-box">${escapeHtml(tr('print.error_prefix', { msg: e.message }, `Error: ${e.message}`))}</div>`;
+      }
+
+      for (const id of ['design-select', 'brand-name-input', 'custom-note-input']) {
+        $(id)?.addEventListener('input', () => {
+          if (tablesData.length) renderCards();
+        });
+        $(id)?.addEventListener('change', () => {
+          if (tablesData.length) renderCards();
+        });
+      }
+
+      $('reset-custom-btn')?.addEventListener('click', () => {
+        customLabels = {};
+        if ($('design-select')) $('design-select').value = 'classic_blue';
+        if ($('brand-name-input')) $('brand-name-input').value = defaultRestaurantName;
+        if ($('custom-note-input')) $('custom-note-input').value = '';
+        if (tablesData.length) renderCards();
+      });
+
+      $('download-all-btn')?.addEventListener('click', async () => {
+        if (!tablesData.length) return;
+        for (const tbl of tablesData) {
+          const qrUrl = `/api/admin/tables/${tbl.id}/qr.png?size=400&v=${encodeURIComponent(tbl.qr_token)}`;
+          const qrImg = await loadImage(qrUrl);
+          const canvas = await renderTableCardCanvas(tbl, qrImg);
+          const slug = String(tbl.table_number || tbl.id).replace(/[^a-zA-Z0-9_-]+/g, '-');
+          downloadDataUrl(`table-${slug}-qr.png`, canvas.toDataURL('image/png'));
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      });
     }
 
     boot();
