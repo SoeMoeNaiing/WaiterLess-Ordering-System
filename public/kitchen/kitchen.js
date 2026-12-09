@@ -136,12 +136,97 @@ function isAudioReady() {
   return audioCtx && audioCtx.state === 'running';
 }
 
-function playNewOrderSound() {
+// ---------- Burmese Kitchen Voice ----------
+
+const VOICE_BASE_PATH = '/audio/kitchen-voice';
+const MAX_GENERATED_TABLE = 30;
+const voiceQueue = [];
+let voicePlaying = false;
+
+function resolveKitchenVoiceUrl(order) {
+  const raw = String(
+    order?.table_number ?? order?.tableNumber ?? order?.table ?? order?.table_label ?? ''
+  ).trim();
+  const match = raw.match(/^(?:table\s*#?\s*|t\s*-?\s*)?0*(\d+)$/i);
+  if (match) {
+    const num = Number(match[1]);
+    if (num >= 1 && num <= MAX_GENERATED_TABLE) {
+      return `${VOICE_BASE_PATH}/table-${String(num).padStart(3, '0')}.mp3`;
+    }
+  }
+  return `${VOICE_BASE_PATH}/order-received.mp3`;
+}
+
+function playSingleAudioUrl(url) {
+  return new Promise((resolve) => {
+    try {
+      const audio = new Audio(url);
+      audio.preload = 'auto';
+      let settled = false;
+      const done = (reason = '') => {
+        if (settled) return;
+        settled = true;
+        if (reason) console.warn('[kitchen voice] finish/error:', url, reason);
+        resolve();
+      };
+      audio.addEventListener('playing', () => console.log('[kitchen voice] playing:', url), { once: true });
+      audio.addEventListener('ended', () => done('ended'), { once: true });
+      audio.addEventListener('error', () => done(`media error code=${audio.error?.code || 'unknown'}`), { once: true });
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          console.warn('[kitchen voice] play() rejected:', url, err?.message || err);
+          if (url !== `${VOICE_BASE_PATH}/order-received.mp3`) {
+            const fallback = new Audio(`${VOICE_BASE_PATH}/order-received.mp3`);
+            fallback.addEventListener('ended', () => done('fallback ended'), { once: true });
+            fallback.addEventListener('error', () => done('fallback error'), { once: true });
+            fallback.play().catch((fbErr) => done(`fallback rejected: ${fbErr?.message || fbErr}`));
+          } else {
+            done('no fallback');
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('[kitchen voice] exception:', url, err?.message || err);
+      resolve();
+    }
+  });
+}
+
+async function drainVoiceQueue() {
+  if (voicePlaying) return;
+  voicePlaying = true;
+  try {
+    while (voiceQueue.length > 0) {
+      const url = voiceQueue.shift();
+      if (!soundEnabled || !isAudioReady()) continue;
+      await playSingleAudioUrl(url);
+    }
+  } finally {
+    voicePlaying = false;
+  }
+}
+
+function enqueueKitchenVoiceForOrders(newOrders) {
+  if (!soundEnabled || !Array.isArray(newOrders) || newOrders.length === 0) return;
+  for (const o of newOrders) {
+    const url = resolveKitchenVoiceUrl(o);
+    console.log('[kitchen voice] queued order:', o.id, 'table_number:', o.table_number, '-> url:', url);
+    voiceQueue.push(url);
+  }
+  setTimeout(() => {
+    drainVoiceQueue();
+  }, 420);
+}
+
+function playNewOrderSound(newOrders = []) {
   if (!soundEnabled) return;
   if (!isAudioReady()) return;
   beep(880, 0.18, 0);
   beep(1100, 0.18, 0.20);
+  enqueueKitchenVoiceForOrders(newOrders);
 }
+
 
 // ---------- Socket ----------
 
@@ -434,11 +519,15 @@ async function refresh() {
     const orders = await res.json();
 
     const newKeys = new Set();
+    const newlyArrivedOrders = [];
     if (seenOrderKeysInitialized) {
       for (const o of orders) {
-        if (!seenOrderKeys.has(orderKey(o))) newKeys.add(orderKey(o));
+        if (!seenOrderKeys.has(orderKey(o))) {
+          newKeys.add(orderKey(o));
+          newlyArrivedOrders.push(o);
+        }
       }
-      if (newKeys.size > 0) playNewOrderSound();
+      if (newlyArrivedOrders.length > 0) playNewOrderSound(newlyArrivedOrders);
     }
     seenOrderKeys = new Set(orders.map(orderKey));
     seenOrderKeysInitialized = true;

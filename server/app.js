@@ -39,6 +39,7 @@ export function createApp({ db } = {}) {
   app.use('/kitchen', express.static('public/kitchen'));
   app.use('/i18n', express.static('public/i18n'));
   app.use('/shared', express.static('public/shared'));
+  app.use('/audio', express.static('public/audio'));
 
   app.get('/', (req, res) => res.redirect('/admin/'));
 
