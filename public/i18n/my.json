@@ -333,5 +333,6 @@
   "reports.col_revenue": "ရငွေ",
   "reports.col_table": "စားပွဲ",
   "reports.col_orders": "မှာကြားမှု",
-  "reports.no_data": "ရွေးချယ်ထားသော ကာလအတွင်း အချက်အလက် မရှိပါ"
+  "reports.no_data": "ရွေးချယ်ထားသော ကာလအတွင်း အချက်အလက် မရှိပါ",
+  "reports.download_excel": "Excel ထုတ်ယူရန်"
 }

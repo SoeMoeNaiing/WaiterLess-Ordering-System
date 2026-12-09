@@ -282,8 +282,29 @@
     renderReport(data);
   }
 
-  function exportCsv() {
-    window.location.href = `/api/admin/reports/export.csv?${buildQueryString()}`;
+  async function exportExcel() {
+    try {
+      const res = await fetch(`/api/admin/reports/export.xlsx?${buildQueryString()}`);
+      if (res.status === 401) {
+        if (!isEmbedded) window.location.href = '/admin/';
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') || '';
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : `waiterless-report-${state.range}.xlsx`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      alert(`Failed to export Excel report: ${err.message}`);
+    }
   }
 
   function printReport() {
@@ -311,9 +332,9 @@
     if (state.from && state.to) refresh();
   });
 
-  $('export-csv-btn').addEventListener('click', exportCsv);
+  $('export-csv-btn').addEventListener('click', exportExcel);
   $('print-btn').addEventListener('click', printReport);
-  if ($('embedded-csv-btn')) $('embedded-csv-btn').addEventListener('click', exportCsv);
+  if ($('embedded-csv-btn')) $('embedded-csv-btn').addEventListener('click', exportExcel);
   if ($('embedded-print-btn')) $('embedded-print-btn').addEventListener('click', printReport);
 
   const langSel = $('lang-select');

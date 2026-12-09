@@ -333,5 +333,6 @@
   "reports.col_revenue": "Revenue",
   "reports.col_table": "Table",
   "reports.col_orders": "Orders",
-  "reports.no_data": "No order activity in selected range"
+  "reports.no_data": "No order activity in selected range",
+  "reports.download_excel": "Export Excel"
 }
